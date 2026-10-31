@@ -19,7 +19,7 @@
 
 ## 1. 当前状态
 
-`comprequiz.chao.asia` 现运行纯出题版本 `12cbfe3a`（source `1039216`；JS `index-Cnlmyvj7.js`）。本轮补上 **Keywords 的参考答案**：`keys.keywords` 现在要求一段 3–5 句 model paragraph，必须自然用上全部 5 个关键词，显示在 B. Keywords 下方；缺段或漏词会重写一次并给 warning。此前修复 **Q&A Chain 答案只显示 q1–q4、Critical Thinking 无答案**：`keys.qa` 必须是 4 条完整 2–3 句答案，`keys.critical` 3–5 句。此前修复 **worksheet 标题总是 Untitled**。此前修复**答案键重复**：模型答案偏 A，加上确定性的分布轮换，会让两次生成得到同一串 A/B/C/D；现在整卷生成会随机散布最终答案位置（保持 A/B/C/D 平衡，选项随答案一起旋转），提示词也要求答案位置分散、示例答案改为 B。此前新增**Sentence Insertion 歧义防护**：禁止以 Such/This/These/It/They 等裸回指开头并放在 [1]，therefore/thus/consequently 类结论句必须放 [4]；提示词要求逐位置自检，校验器对这两类给出 warning。此前新增**单题重生**（编辑视图每题 ↻，按原槽位重写、最多 3 次质量重试、就地替换、一步 Undo）；同时**收紧 B2 质量边界**：Q2 禁止数字/统计口径，干扰项禁止绝对化与离题，Q7 引文必须等长且错误项不得也支持同一主张，Q8 题干必须锚定具体语言信号。继续保留上一轮 B2 校验元数据规范化（大小写/空格/斜杠容错，残留差异自动对齐为 warning）。此前**恢复 MCQ 生成速度**：A2/B1/C1 不再因长度触发重试（回到 2 个并行请求）；B2 保留槽位/证据重试，但长度问题最多 1 轮。**MCQ 干扰项长度规则仍生效**：每个干扰项与正确答案**词数差 ≤ 2**，不合规只警告、不阻断。此前已有 **TOEFL 式「Sentence Insertion」板块**（默认关闭，A2–C1，每份 2 题）、**Summary 恰好 5 个空**、**B2 生成不硬失败**。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
+`comprequiz.chao.asia` 现运行纯出题版本 `022d2fb2`（source `6f47101`；JS `index-CyGLruc2.js`）。本轮修复 **Answer Key 给未勾选板块也渲染空 “ANSWERS” 标签**：答案页现在按 `visibleSections` 过滤，并对 Summary/MC/Sentence Insertion/Writing 增加“无内容不渲染标题”的保护。此前补上 **Keywords 的参考答案**（`keys.keywords` model paragraph）。此前修复 **Q&A Chain 答案只显示 q1–q4、Critical Thinking 无答案**。此前修复**答案键重复**：模型答案偏 A，加上确定性的分布轮换，会让两次生成得到同一串 A/B/C/D；现在整卷生成会随机散布最终答案位置（保持 A/B/C/D 平衡，选项随答案一起旋转），提示词也要求答案位置分散、示例答案改为 B。此前新增**Sentence Insertion 歧义防护**：禁止以 Such/This/These/It/They 等裸回指开头并放在 [1]，therefore/thus/consequently 类结论句必须放 [4]；提示词要求逐位置自检，校验器对这两类给出 warning。此前新增**单题重生**（编辑视图每题 ↻，按原槽位重写、最多 3 次质量重试、就地替换、一步 Undo）；同时**收紧 B2 质量边界**：Q2 禁止数字/统计口径，干扰项禁止绝对化与离题，Q7 引文必须等长且错误项不得也支持同一主张，Q8 题干必须锚定具体语言信号。继续保留上一轮 B2 校验元数据规范化（大小写/空格/斜杠容错，残留差异自动对齐为 warning）。此前**恢复 MCQ 生成速度**：A2/B1/C1 不再因长度触发重试（回到 2 个并行请求）；B2 保留槽位/证据重试，但长度问题最多 1 轮。**MCQ 干扰项长度规则仍生效**：每个干扰项与正确答案**词数差 ≤ 2**，不合规只警告、不阻断。此前已有 **TOEFL 式「Sentence Insertion」板块**（默认关闭，A2–C1，每份 2 题）、**Summary 恰好 5 个空**、**B2 生成不硬失败**。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
 
 **用户纠正：个人工作台必须是独立网站，先只在本地开发；等用户给独立地址后再用 CF 部署。不得再次将工作台发布到本项目。**
 
@@ -40,12 +40,12 @@
 - CF Account ID：`23104164c8b023e09beff37879e305f4`；Wrangler 已登录。
 - 同工作树有其他代理时，不并发重建 dist 或部署。
 - 2026-09-10 曾发现其他 Claude 进程，采用 CF 历史回滚及独立验证输出目录，没有重建共享 dist 或重新上传。
-- 发布前**必须重新 `npm run build`**，并确认产物是单入口纯出题（`dist/` 内无 `workbench.html`）。最近一次：2026-10-31 重新构建后发布 `12cbfe3a`（产物 `index-Cnlmyvj7.js`）。
+- 发布前**必须重新 `npm run build`**，并确认产物是单入口纯出题（`dist/` 内无 `workbench.html`）。最近一次：2026-10-31 重新构建后发布 `022d2fb2`（产物 `index-CyGLruc2.js`）。
 
 ## 4. 当前线上版本
 
-- 生产 canonical deployment：`12cbfe3a`（source `1039216`，Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量边界收紧 + 槽位元数据规范化 + 纯出题 + B2 优雅降级 + 5 空保证 + MCQ 词数对齐 + 速度恢复）。
-- 主站 JS：`assets/index-Cnlmyvj7.js`。已核验 `comprequiz.chao.asia` 清缓存请求返回新产物；上一版 `2077650d`（JS `index-DZEKOTAF.js`）、`b4306bdd`（JS `index-IbkAd6l2.js`）。
+- 生产 canonical deployment：`022d2fb2`（source `6f47101`，Answer Key 板块过滤 + Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量边界收紧 + 槽位元数据规范化 + 纯出题 + B2 优雅降级 + 5 空保证 + MCQ 词数对齐 + 速度恢复）。
+- 主站 JS：`assets/index-CyGLruc2.js`。已核验 `comprequiz.chao.asia` 清缓存请求返回新产物；上一版 `12cbfe3a`（JS `index-Cnlmyvj7.js`）、`2077650d`（JS `index-DZEKOTAF.js`）。
 - `/workbench.html` 与带新查询参数的 `/workbench` 已返回原出题应用（SPA 回退），不是工作台。
 - 裸 `/workbench` 在 2026-09-10 探测仍命中旧缓存；精确 URL 缓存清除 API 返回 10000 Authentication error（现有 OAuth 缺少权限）。生产回滚已独立核实成功，旧缓存需刷新/过期。
 - 错误历史部署 `484f6bf7`、`e1b25309` 已不作为生产版本，但历史预览仍保留。自动审批拒绝永久删除历史记录，已采用安全回滚完成线上恢复，不再尝试删除。
@@ -54,7 +54,7 @@
 
 - 本次起始 HEAD `1ff2164`，此前工作台代码提交 `0bfccaa`、`1463e4e`。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
-- 本地 HEAD `1039216`（Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量收紧 + 计划文档）。远程 `main` 同步见操作日志。
+- 本地 HEAD `6f47101`（Answer Key 板块过滤 + Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量收紧 + 计划文档）。远程 `main` 同步见操作日志。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
 
@@ -62,6 +62,7 @@
 
 - **B2 槽位元数据规范化（2026-10-28）**：`type` / `cognitiveLevel` / `scope` 统一按忽略大小写、空格、斜杠的规则规范化（`Inference`→`inference`、`Structure/Function/Synthesis`→`Structure / Function / Synthesis`、`Whole Text`→`whole-text`）。槽位表只有一份（`validators/mcValidator.ts` 的 `B2_MC_SLOT_RULES`），生成侧与校验侧共用；生成后仍与蓝图不符的元数据自动对齐并记 warning，不再作为 error 阻断出题。
 - **答案键变化（2026-10-28）**：整卷生成时先把 A/B/C/D 平衡到单字母 ≤3，再随机散布正确项位置（选项与答案一起旋转，distractor 元数据同步重映射）；同一文章重生成不会得到同一串答案。单题重生不触发散布，避免改动其他题。
+- **Answer Key 只显示已生成板块（2026-10-31）**：答案页按 `visibleSections` 过滤，未勾选的 Summary/MC/Sentence Insertion/Syntax 不再渲染空白 “ANSWERS” 标签；即使板块可见但无答案内容，也不渲染标题。
 - **Q&A / Critical Thinking 答案（2026-10-31）**：`keys.qa` 必须是 4 条完整 2–3 句模型答案，禁止 `q1` 这类题目 ID；`keys.critical` 必须是 3–5 句完整答案。生成后 `findWritingKeyProblems` 检查数量、占位符、词数（QA ≥12 词，critical ≥20 词），不合格追加 RETRY CORRECTION 重写一次；`validateWriting` 对缺失/过短给 warning。
 - **Keywords 参考答案（2026-10-31）**：B. Keywords 现在附带一段 3–5 句 model paragraph（`keys.keywords`），必须自然使用全部 5 个关键词；缺段或漏词会触发一次重写，校验给 warning。页面在关键词词条下方显示 “Model paragraph”。
 - **Worksheet 标题（2026-10-31）**：标题不再依赖 Summary 板块。生成时先看文章第一行：≤12 词、非问句/长句 → 直接当标题（如 “The Rise of Usership”）；第一行不像标题且未勾选 Summary 时，用一个短请求生成 3-8 词标题；Summary 返回的标题仍然优先。解析顺序：Summary title → generated title → 第一行 → “Untitled Worksheet”。
@@ -98,6 +99,7 @@
 - 2026-10-31 标题生成修复：**252/252**、`tsc --noEmit` 无错、构建 `index-IbkAd6l2.js`；新增 6 条测试（首行标题、Markdown 标题、长句/问句拒绝、标题优先级、标题提示词）。未做真实 API 出题验证。
 - 2026-10-31 Q&A/Critical 答案修复：**256/256**、`tsc --noEmit` 无错、构建 `index-DZEKOTAF.js`；新增 4 条测试（完整答案提示词、占位符 q1 检测、空 critical 检测、完整答案通过、校验 warning）。未做真实 API 出题验证。
 - 2026-10-31 Keywords model paragraph：**261/261**、`tsc --noEmit` 无错、构建 `index-Cnlmyvj7.js`；新增 5 条测试（关键词段落提示词、缺段检测、漏词检测、完整段落通过、页面显示 model paragraph）。未做真实 API 出题验证。
+- 2026-10-31 Answer Key 板块过滤：**262/262**、`tsc --noEmit` 无错、构建 `index-CyGLruc2.js`；新增 1 条测试（未选板块不出现空 “ANSWERS” 标题）。未做真实 API 出题验证。
 
 ## 8. 后续
 
@@ -191,3 +193,5 @@
 | 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `2077650d`（Production/main，source `a51eebe`），产物 `index-DZEKOTAF.js` |
 | 2026-10-31 | 补 Keywords 参考答案：`keys.keywords` model paragraph，提示词/重试/校验/页面展示；commit `1039216` | ✅ 261/261、tsc 无错 |
 | 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `12cbfe3a`（Production/main，source `1039216`），产物 `index-Cnlmyvj7.js` |
+| 2026-10-31 | 修复 Answer Key 空白标签：按 visibleSections 过滤 + 无内容不渲染标题；commit `6f47101` | ✅ 262/262、tsc 无错 |
+| 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `022d2fb2`（Production/main，source `6f47101`），产物 `index-CyGLruc2.js` |
