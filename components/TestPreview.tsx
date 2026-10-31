@@ -557,6 +557,7 @@ const WorksheetPaper: React.FC<{
   const renderKeySection = (sectionId: string) => {
     switch (sectionId) {
         case 'summary':
+            if (!(data.keys.summary || []).length) return null;
             return (
                 <div key="key-summary" className="avoid-break">
                   <h3 className="text-blue-900 mb-4 uppercase tracking-wider border-b pb-2 section-title">{partLabels['summary']} Answers</h3>
@@ -580,6 +581,7 @@ const WorksheetPaper: React.FC<{
                 </div>
             );
         case 'mc':
+            if (!(data.multipleChoice || []).length) return null;
             return (
                 <div key="key-mc" className="avoid-break">
                   <h3 className="text-blue-900 mb-4 uppercase tracking-wider border-b pb-2 section-title">{partLabels['mc']} Answers</h3>
@@ -594,6 +596,7 @@ const WorksheetPaper: React.FC<{
                 </div>
             );
         case 'sentenceInsertion':
+            if (!(data.sentenceInsertion || []).length) return null;
             return (
                 <div key="key-sentenceInsertion" className="avoid-break">
                   <h3 className="text-blue-900 mb-4 uppercase tracking-wider border-b pb-2 section-title">{partLabels['sentenceInsertion']} Answers</h3>
@@ -637,6 +640,9 @@ const WorksheetPaper: React.FC<{
                 </div>
             ));
         case 'writing':
+            if (!(visibleSections.has('writing_expansion') || visibleSections.has('writing_keywords') || visibleSections.has('writing_qa') || visibleSections.has('writing_critical'))) {
+              return null;
+            }
             return (
                 <div key="key-writing" className="space-y-6 avoid-break">
                   <h3 className="text-blue-900 mb-2 uppercase tracking-wider border-b pb-2 section-title">{partLabels['writing']} Suggestions</h3>
@@ -819,7 +825,7 @@ const WorksheetPaper: React.FC<{
       {visibleSections.has('keys') && (
           <div className="mt-12 pt-8 border-t-4 border-double border-gray-300 page-break force-break-key">
               <h2 className="text-2xl font-black uppercase text-center mb-8 text-gray-400">Answer Key</h2>
-              {sectionOrder.map(id => renderKeySection(id))}
+              {sectionOrder.map(id => (visibleSections.has(id) ? renderKeySection(id) : null))}
           </div>
       )}
       

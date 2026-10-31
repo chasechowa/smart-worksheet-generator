@@ -62,4 +62,17 @@ describe('Sentence Expansion model answers', () => {
     const html = render();
     expect(html).toContain('The linear economy wastes materials');
   });
+
+  it('does not render answer-key headings for unselected sections', () => {
+    const html = renderToStaticMarkup(
+      <TestPreview
+        data={data}
+        settings={settings}
+        visibleSections={new Set(['writing', 'writing_expansion', 'writing_keywords', 'keys'])}
+        sectionOrder={['summary', 'mc', 'sentenceInsertion', 'syntaxDeconstruction', 'writing']}
+        viewMode="editor"
+      />,
+    );
+    expect(html).not.toMatch(/>\s*Answers\s*</i);
+  });
 });
