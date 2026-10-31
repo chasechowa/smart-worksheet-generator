@@ -1409,7 +1409,7 @@ Do not spend output tokens on unrequested writing parts; return empty arrays/str
 
 Requested part rules:
 ${options.writing_expansion ? `- expansion: EXACTLY 4 items. fact must be ONE simple independent clause from the article (max 18 words at B2) stating a single fact — not a finished sentence. Do NOT pre-combine: no "and/but/so/or/yet/while/because/although/though/unless/so that", and no result, contrast, reason, or condition clause inside fact. Choose exactly 3 connectors that genuinely fit this specific fact and express different logical relations — do not force a connector that cannot be continued naturally. No offered connector may already appear in fact. For EACH connector add a continuations entry: { "connector": "...", "continuation": "the new clause only" }; each continuation must be a natural 6-18 word clause and must not repeat the fact. sampleAnswer = fact + ONE offered connector + its continuation; it must use exactly ONE of the three connectors, and the other two must not appear in it. Also return keys.expansion.` : '- expansion: return [] and keys.expansion: [].'}
-${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article.' : '- keywords: return [].'}
+${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article. keys.keywords must be one complete model paragraph (3-5 sentences, 50-90 words) that uses ALL five keywords naturally.' : '- keywords: return [] and keys.keywords: "".'}
 ${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. keys.qa must contain EXACTLY 4 COMPLETE model answers, in the same order (2-3 sentences, 25-60 words each). Never use question IDs such as "q1" as an answer.` : '- qaChain: return [] and keys.qa: [].'}
 ${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. keys.critical must be a COMPLETE model answer or outline (3-5 sentences, 50-120 words) that directly addresses the prompt; no placeholders.` : '- criticalThinking: return "" and keys.critical: "".'}
 
@@ -1432,6 +1432,7 @@ JSON schema:
   },
   "keys": {
     "expansion": ["...", "...", "...", "..."],
+    "keywords": "Model paragraph using all five keywords.",
     "qa": ["Full model answer to Q1, 2-3 sentences.", "Full model answer to Q2, 2-3 sentences.", "Full model answer to Q3, 2-3 sentences.", "Full model answer to Q4, 2-3 sentences."],
     "critical": "Full model answer to the critical-thinking prompt, 3-5 sentences."
   }
@@ -1471,6 +1472,21 @@ export function findWritingKeyProblems(part: WritingSectionResponse, options: Ge
     }
   }
 
+  if (options.writing_keywords) {
+    const keywords = part.writingWorkshop?.keywords || [];
+    const paragraph = String(part.keys?.keywords ?? '').trim();
+    if (countWritingWords(paragraph) < 25) {
+      problems.push('keys.keywords is missing a complete model paragraph');
+    } else {
+      const lower = paragraph.toLowerCase();
+      for (const keyword of keywords) {
+        if (!lower.includes(String(keyword).toLowerCase())) {
+          problems.push(`keys.keywords does not use "${keyword}"`);
+        }
+      }
+    }
+  }
+
   return problems;
 }
 
@@ -1499,7 +1515,7 @@ async function generateWritingSection(
     corrections.push(`These expansion items are unusable: ${details}. Rewrite the expansion array so every fact is ONE independent clause with no pre-combined relation, every connector has a matching continuations entry with a natural new clause, and sampleAnswer uses one of them.`);
   }
   if (keyProblems.length > 0) {
-    corrections.push(`Fix these answer-key problems: ${keyProblems.join('; ')}. keys.qa needs 4 complete 2-3 sentence answers (never "q1" placeholders); keys.critical needs a complete 3-5 sentence answer.`);
+    corrections.push(`Fix these answer-key problems: ${keyProblems.join('; ')}. keys.qa needs 4 complete 2-3 sentence answers (never "q1" placeholders); keys.critical needs a complete 3-5 sentence answer; keys.keywords needs a 3-5 sentence model paragraph using all five keywords.`);
   }
   const correction = `\n\nRETRY CORRECTION: ${corrections.join(' ')} Keep the other writing parts unchanged.`;
 
@@ -1555,6 +1571,7 @@ interface WritingSectionResponse {
   };
   keys?: {
     expansion?: string[];
+    keywords?: string;
     qa?: string[];
     critical?: string;
   };
@@ -2342,6 +2359,7 @@ async function generateSectionedWorksheet(
       expansion: Array.isArray(writingPart.keys?.expansion)
         ? writingPart.keys.expansion
         : expansion.map((item: any) => item.sampleAnswer || ''),
+      keywords: typeof writingPart.keys?.keywords === 'string' ? writingPart.keys.keywords : '',
       qa: Array.isArray(writingPart.keys?.qa) ? writingPart.keys.qa : [],
       critical: options.writing_critical ? (writingPart.keys?.critical || '') : '',
     },

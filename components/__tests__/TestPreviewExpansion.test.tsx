@@ -23,11 +23,11 @@ const data: WorksheetData = {
         sampleAnswer: 'Because customers want to avoid owning furniture, IKEA rents products so that fewer pieces end up in landfills, although renting may seem unusual.',
       },
     ],
-    keywords: [],
+    keywords: ['linear economy', 'circular economy'],
     qaChain: [],
     criticalThinking: '',
   },
-  keys: { summary: [], mc: {}, syntaxDeconstruction: [], expansion: ['old combined answer'], qa: [], critical: '' },
+  keys: { summary: [], mc: {}, syntaxDeconstruction: [], expansion: ['old combined answer'], keywords: 'The linear economy wastes materials, while the circular economy keeps them in use for longer.', qa: [], critical: '' },
 };
 
 const settings = { difficulty: 'B2', watermarkText: '', teacherName: '' } as AppSettings;
@@ -37,7 +37,7 @@ function render(): string {
     <TestPreview
       data={data}
       settings={settings}
-      visibleSections={new Set(['writing', 'writing_expansion', 'keys'])}
+      visibleSections={new Set(['writing', 'writing_expansion', 'writing_keywords', 'keys'])}
       sectionOrder={['writing']}
       viewMode="editor"
     />,
@@ -56,5 +56,10 @@ describe('Sentence Expansion model answers', () => {
     const html = render();
     expect(html).not.toContain('old combined answer');
     expect(html).not.toContain('Although renting may seem unusual');
+  });
+
+  it('prints the keyword model paragraph', () => {
+    const html = render();
+    expect(html).toContain('The linear economy wastes materials');
   });
 });

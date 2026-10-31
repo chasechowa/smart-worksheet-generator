@@ -687,6 +687,17 @@ const WorksheetPaper: React.FC<{
                            <span key={i} className="px-2 py-1 bg-white border border-blue-300 rounded text-sm font-bold text-blue-800">{kw}</span>
                         ))}
                       </div>
+                      {data.keys.keywords?.trim() && (
+                        <div className="mt-3">
+                          <div className="text-[10px] font-black text-blue-600 uppercase mb-1">Model paragraph</div>
+                          <PrintableField
+                            value={data.keys.keywords}
+                            onChange={e => update('keys', { ...data.keys, keywords: e.target.value })}
+                            className="text-sm text-blue-800 italic"
+                            viewMode={viewMode}
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
 

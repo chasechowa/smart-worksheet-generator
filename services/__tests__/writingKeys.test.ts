@@ -20,6 +20,40 @@ describe('writing model answers', () => {
     expect(prompt).toContain('COMPLETE model answer');
   });
 
+  it('asks for a keyword model paragraph', () => {
+    const prompt = buildWritingSectionPrompt('Article text', 'B2', {
+      ...options,
+      writing_qa: false,
+      writing_critical: false,
+      writing_keywords: true,
+    });
+    expect(prompt).toContain('keys.keywords');
+    expect(prompt).toContain('model paragraph');
+  });
+
+  it('flags a missing keyword model paragraph', () => {
+    const problems = findWritingKeyProblems({
+      writingWorkshop: {
+        keywords: ['linear economy', 'circular economy', 'raw materials', 'refurbishing', 'e-waste'],
+      },
+      keys: {},
+    }, { ...options, writing_qa: false, writing_critical: false, writing_keywords: true });
+
+    expect(problems.some(problem => /keys\.keywords/.test(problem))).toBe(true);
+  });
+
+  it('accepts a keyword paragraph that uses every keyword', () => {
+    const paragraph = 'The linear economy turns raw materials into goods that are thrown away, while the circular economy keeps them in use through refurbishing and by reducing e-waste.';
+    const problems = findWritingKeyProblems({
+      writingWorkshop: {
+        keywords: ['linear economy', 'circular economy', 'raw materials', 'refurbishing', 'e-waste'],
+      },
+      keys: { keywords: paragraph },
+    }, { ...options, writing_qa: false, writing_critical: false, writing_keywords: true });
+
+    expect(problems).toEqual([]);
+  });
+
   it('flags placeholder Q&A answers and an empty critical answer', () => {
     const problems = findWritingKeyProblems({
       writingWorkshop: {

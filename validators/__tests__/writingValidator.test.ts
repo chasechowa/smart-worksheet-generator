@@ -106,4 +106,11 @@ describe('validateWriting model-answer warnings', () => {
     expect(issues.some(issue => issue.severity === 'warning' && /Q&A 1: model answer is missing or too short/.test(issue.message))).toBe(true);
     expect(issues.some(issue => issue.severity === 'warning' && /Critical Thinking: model answer is missing or too short/.test(issue.message))).toBe(true);
   });
+
+  it('warns when the keyword paragraph is missing', () => {
+    const items = ['e1', 'e2', 'e3', 'e4'].map(id => makeExpansion({ id }));
+    const data = makeData(items);
+    const issues = validateWriting(data, 'article text', 'B2');
+    expect(issues.some(issue => issue.severity === 'warning' && /Keywords: model paragraph is missing or too short/.test(issue.message))).toBe(true);
+  });
 });

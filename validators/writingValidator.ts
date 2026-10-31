@@ -163,9 +163,19 @@ export function validateWriting(data: WorksheetData, articleText: string, diffic
     }
   });
 
+  const keywordParagraph = String(data.keys?.keywords ?? '').trim();
+  if (keywords.length > 0 && keywordParagraph.split(/\s+/).filter(Boolean).length < 20) {
+    issues.push({
+      type: 'rule',
+      section: 'writing',
+      severity: 'warning',
+      message: 'Keywords: model paragraph is missing or too short',
+      suggestion: 'Provide a 3-5 sentence model paragraph that uses all five keywords.',
+    });
+  }
+
   // Q&A
-  const qa = ww.qaChain || [];
-  if (qa.length !== 4) {
+  const qa = ww.qaChain || [];  if (qa.length !== 4) {
     issues.push({ type: 'rule', section: 'writing', severity: 'error', message: `Expected exactly 4 Q&A questions, got ${qa.length}` });
   }
   qa.forEach((q, i) => {

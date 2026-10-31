@@ -281,6 +281,7 @@ export interface WorksheetData {
     sentenceInsertion?: Record<string, number>;
     syntaxDeconstruction: string[];
     expansion: string[];
+    keywords?: string;
     qa: string[];
     critical: string;
   };

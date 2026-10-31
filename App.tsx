@@ -90,6 +90,7 @@ function normalizeWorksheetData(raw: Partial<WorksheetData> | null | undefined):
       sentenceInsertion: keys.sentenceInsertion || {},
       syntaxDeconstruction: Array.isArray(keys.syntaxDeconstruction) ? keys.syntaxDeconstruction : [],
       expansion: Array.isArray(keys.expansion) ? keys.expansion : [],
+      keywords: typeof keys.keywords === 'string' ? keys.keywords : '',
       qa: Array.isArray(keys.qa) ? keys.qa : [],
       critical: keys.critical || '',
     },
