@@ -1410,8 +1410,8 @@ Do not spend output tokens on unrequested writing parts; return empty arrays/str
 Requested part rules:
 ${options.writing_expansion ? `- expansion: EXACTLY 4 items. fact must be ONE simple independent clause from the article (max 18 words at B2) stating a single fact — not a finished sentence. Do NOT pre-combine: no "and/but/so/or/yet/while/because/although/though/unless/so that", and no result, contrast, reason, or condition clause inside fact. Choose exactly 3 connectors that genuinely fit this specific fact and express different logical relations — do not force a connector that cannot be continued naturally. No offered connector may already appear in fact. For EACH connector add a continuations entry: { "connector": "...", "continuation": "the new clause only" }; each continuation must be a natural 6-18 word clause and must not repeat the fact. sampleAnswer = fact + ONE offered connector + its continuation; it must use exactly ONE of the three connectors, and the other two must not appear in it. Also return keys.expansion.` : '- expansion: return [] and keys.expansion: [].'}
 ${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article.' : '- keywords: return [].'}
-${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. Also return keys.qa.` : '- qaChain: return [] and keys.qa: [].'}
-${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. Also return keys.critical.` : '- criticalThinking: return "" and keys.critical: "".'}
+${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. keys.qa must contain EXACTLY 4 COMPLETE model answers, in the same order (2-3 sentences, 25-60 words each). Never use question IDs such as "q1" as an answer.` : '- qaChain: return [] and keys.qa: [].'}
+${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. keys.critical must be a COMPLETE model answer or outline (3-5 sentences, 50-120 words) that directly addresses the prompt; no placeholders.` : '- criticalThinking: return "" and keys.critical: "".'}
 
 Writing guidance:
 - ${profile.writing.guidance}
@@ -1428,15 +1428,50 @@ JSON schema:
     ],
     "keywords": ["...", "...", "...", "...", "..."],
     "qaChain": ["Question 1?", "Question 2?", "Question 3?", "Question 4?"],
-    "criticalThinking": "..."
+    "criticalThinking": "A critical-thinking prompt that asks the student to evaluate the article."
   },
   "keys": {
     "expansion": ["...", "...", "...", "..."],
-    "qa": ["...", "...", "...", "..."],
-    "critical": "..."
+    "qa": ["Full model answer to Q1, 2-3 sentences.", "Full model answer to Q2, 2-3 sentences.", "Full model answer to Q3, 2-3 sentences.", "Full model answer to Q4, 2-3 sentences."],
+    "critical": "Full model answer to the critical-thinking prompt, 3-5 sentences."
   }
 }
 `;
+}
+
+function countWritingWords(text: string): number {
+  return String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Q&A and critical-thinking keys are model answers, not IDs. Placeholders such
+ * as "q1" or an empty critical answer trigger one writing-section retry.
+ */
+export function findWritingKeyProblems(part: WritingSectionResponse, options: GenerationOptions): string[] {
+  const problems: string[] = [];
+
+  if (options.writing_qa) {
+    const questions = part.writingWorkshop?.qaChain || [];
+    const answers = part.keys?.qa || [];
+    if (answers.length !== questions.length) {
+      problems.push(`keys.qa has ${answers.length} answers for ${questions.length} questions`);
+    }
+    answers.forEach((answer, index) => {
+      const text = String(answer ?? '').trim();
+      if (!text || /^q\s*\d+$/i.test(text) || countWritingWords(text) < 12) {
+        problems.push(`keys.qa[${index}] is not a complete model answer`);
+      }
+    });
+  }
+
+  if (options.writing_critical) {
+    const critical = String(part.keys?.critical ?? '').trim();
+    if (countWritingWords(critical) < 20) {
+      problems.push('keys.critical is missing a complete model answer');
+    }
+  }
+
+  return problems;
 }
 
 async function generateWritingSection(
@@ -1451,19 +1486,27 @@ async function generateWritingSection(
   if (!options.writing_expansion) return first;
 
   const items = Array.isArray(first.writingWorkshop?.expansion) ? first.writingWorkshop!.expansion! : [];
-  const invalidIds = findInvalidExpansionIds(items);
-  if (invalidIds.length === 0) return first;
+  const invalidIds = options.writing_expansion ? findInvalidExpansionIds(items) : [];
+  const keyProblems = findWritingKeyProblems(first, options);
+  if (invalidIds.length === 0 && keyProblems.length === 0) return first;
 
-  const details = items
-    .filter(item => invalidIds.includes(item.id))
-    .map(item => `${item.id}: ${findExpansionProblems(item).join('; ')}`)
-    .join(' | ');
-  const correction = `\n\nRETRY CORRECTION: these expansion items are unusable: ${details}. Rewrite the expansion array so every fact is ONE independent clause with no pre-combined relation, every connector has a matching continuations entry with a natural new clause, and sampleAnswer uses one of them. Keep the other writing parts unchanged.`;
+  const corrections: string[] = [];
+  if (invalidIds.length > 0) {
+    const details = items
+      .filter(item => invalidIds.includes(item.id))
+      .map(item => `${item.id}: ${findExpansionProblems(item).join('; ')}`)
+      .join(' | ');
+    corrections.push(`These expansion items are unusable: ${details}. Rewrite the expansion array so every fact is ONE independent clause with no pre-combined relation, every connector has a matching continuations entry with a natural new clause, and sampleAnswer uses one of them.`);
+  }
+  if (keyProblems.length > 0) {
+    corrections.push(`Fix these answer-key problems: ${keyProblems.join('; ')}. keys.qa needs 4 complete 2-3 sentence answers (never "q1" placeholders); keys.critical needs a complete 3-5 sentence answer.`);
+  }
+  const correction = `\n\nRETRY CORRECTION: ${corrections.join(' ')} Keep the other writing parts unchanged.`;
 
   try {
-    return await generateJSONSection<WritingSectionResponse>('Fixing expansion facts', prompt + correction, aiConfig, onProgress);
+    return await generateJSONSection<WritingSectionResponse>('Fixing writing section', prompt + correction, aiConfig, onProgress);
   } catch (err: any) {
-    console.warn('Expansion retry failed, keeping first writing result:', err?.message || err);
+    console.warn('Writing retry failed, keeping first writing result:', err?.message || err);
     return first;
   }
 }

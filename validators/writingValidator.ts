@@ -174,9 +174,34 @@ export function validateWriting(data: WorksheetData, articleText: string, diffic
     }
   });
 
+  const qaAnswers = data.keys?.qa || [];
+  qa.forEach((_, i) => {
+    const answer = String(qaAnswers[i] ?? '').trim();
+    if (!answer || /^q\s*\d+$/i.test(answer) || answer.split(/\s+/).filter(Boolean).length < 8) {
+      issues.push({
+        type: 'rule',
+        section: 'writing',
+        severity: 'warning',
+        message: `Q&A ${i + 1}: model answer is missing or too short`,
+        suggestion: 'Provide a complete 2-3 sentence model answer, not a question ID.',
+      });
+    }
+  });
+
   // Critical Thinking
   if (!ww.criticalThinking || ww.criticalThinking.trim().length === 0) {
     issues.push({ type: 'structure', section: 'writing', severity: 'error', message: 'Critical Thinking prompt is empty' });
+  }
+
+  const criticalAnswer = String(data.keys?.critical ?? '').trim();
+  if (ww.criticalThinking && criticalAnswer.split(/\s+/).filter(Boolean).length < 12) {
+    issues.push({
+      type: 'rule',
+      section: 'writing',
+      severity: 'warning',
+      message: 'Critical Thinking: model answer is missing or too short',
+      suggestion: 'Provide a complete 3-5 sentence model answer that addresses the prompt.',
+    });
   }
 
   return issues;

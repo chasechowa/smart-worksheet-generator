@@ -71,8 +71,7 @@ describe('findInvalidExpansionIds', () => {
   });
 });
 
-describe('validateWriting expansion warnings', () => {
-  it('warns when the fact already contains the logical link', () => {
+describe('validateWriting expansion warnings', () => {  it('warns when the fact already contains the logical link', () => {
     const items = [
       makeExpansion({ id: 'e1' }),
       makeExpansion({ id: 'e2' }),
@@ -95,5 +94,16 @@ describe('validateWriting expansion warnings', () => {
     const items = ['e1', 'e2', 'e3', 'e4'].map(id => makeExpansion({ id, continuations: undefined }));
     const issues = validateWriting(makeData(items), 'article text', 'B2');
     expect(issues.some(issue => issue.severity === 'warning' && /one continuation per connector/.test(issue.message))).toBe(true);
+  });
+});
+
+describe('validateWriting model-answer warnings', () => {
+  it('warns when Q&A answers are placeholders and the critical answer is empty', () => {
+    const items = ['e1', 'e2', 'e3', 'e4'].map(id => makeExpansion({ id }));
+    const data = makeData(items);
+    data.keys.qa = ['q1', 'q2', 'q3', 'q4'];
+    const issues = validateWriting(data, 'article text', 'B2');
+    expect(issues.some(issue => issue.severity === 'warning' && /Q&A 1: model answer is missing or too short/.test(issue.message))).toBe(true);
+    expect(issues.some(issue => issue.severity === 'warning' && /Critical Thinking: model answer is missing or too short/.test(issue.message))).toBe(true);
   });
 });
