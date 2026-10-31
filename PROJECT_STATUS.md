@@ -26,6 +26,7 @@
 ## 2. 项目与运行环境
 
 - 仓库：`chasechowa/smart-worksheet-generator`，分支 `main`。
+- 离线备份（2026-10-31）：`D:/CLAUDEPROJECTS/阅读出题/backups/2026-10-31` 与 `%USERPROFILE%/OneDrive/SWG-backup-2026-10-31`；含完整 Git bundle（`main` + `ui/overhaul`）、源码 zip、当前 dist、UI 未提交补丁和 `RESTORE.md`。
 - React 19 + TypeScript + Vite + Tailwind，纯 Web。
 - 出题存储：localStorage `worksheet_projects`；AI 配置 `vocabforge_ai_keys`。
 - Worker：`worker/api-proxy.js`、`worker/wrangler.toml`，`smart-worksheet-proxy`。
@@ -195,3 +196,4 @@
 | 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `12cbfe3a`（Production/main，source `1039216`），产物 `index-Cnlmyvj7.js` |
 | 2026-10-31 | 修复 Answer Key 空白标签：按 visibleSections 过滤 + 无内容不渲染标题；commit `6f47101` | ✅ 262/262、tsc 无错 |
 | 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `022d2fb2`（Production/main，source `6f47101`），产物 `index-CyGLruc2.js` |
+| 2026-10-31 | GitHub 不可达，创建本地 + OneDrive 备份：完整 bundle、main/UI 源码 zip、dist、UI 补丁、RESTORE.md；实际 clone 恢复测试通过 | ✅ bundle 可恢复 `2101aec`，校验和一致 |
