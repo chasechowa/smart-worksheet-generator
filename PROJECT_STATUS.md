@@ -8,7 +8,7 @@
 
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
-| UI | idle（preview 已部署 `1dabba31`） | UI 对话（worktree `../smart-worksheet-generator-ui` / `ui/overhaul`） | 2026-11-02T17:00+08:00 | 已释放。`ui/overhaul` 已重基线到 `main`，新增 light/dark 主题 + 自托管 Tailwind；仅 preview 部署（分支别名 `ui-overhaul.smart-worksheet-generator.pages.dev`），生产未动 |
+| UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
 | LOGIC-PDF | idle | 当前对话 | 2026-10-31T08:57+08:00 | 本次只改 Keywords 答案生成/展示，未改壳层；已释放 |
 | DEPLOY | idle | — | — | — |
 
@@ -43,12 +43,13 @@
 - CF Account ID：`23104164c8b023e09beff37879e305f4`；Wrangler 已登录。
 - 同工作树有其他代理时，不并发重建 dist 或部署。
 - 2026-09-10 曾发现其他 Claude 进程，采用 CF 历史回滚及独立验证输出目录，没有重建共享 dist 或重新上传。
-- 发布前**必须重新 `npm run build`**，并确认产物是单入口纯出题（`dist/` 内无 `workbench.html`）。最近一次：2026-10-31 重新构建后发布 `022d2fb2`（产物 `index-CyGLruc2.js`）。
+- 发布前**必须重新 `npm run build`**，并确认产物是单入口纯出题（`dist/` 内无 `workbench.html`）。最近一次：2026-11-02 重新构建后发布 `427bad9d`（产物 `index-DYNw8tX3.js`）。
+- **用户口径（2026-11-02 起）**：改完经用户确认说“发了／发／上生产”= 直接上生产，不再只停在 preview；执行后在此文件注明“用户指令越界（用户确认上线）”。未说“发了”时 UI 只发 `--branch ui/overhaul`。
 
 ## 4. 当前线上版本
 
-- 生产 canonical deployment：`022d2fb2`（source `6f47101`，Answer Key 板块过滤 + Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量边界收紧 + 槽位元数据规范化 + 纯出题 + B2 优雅降级 + 5 空保证 + MCQ 词数对齐 + 速度恢复）。
-- 主站 JS：`assets/index-CyGLruc2.js`。已核验 `comprequiz.chao.asia` 清缓存请求返回新产物；上一版 `12cbfe3a`（JS `index-Cnlmyvj7.js`）、`2077650d`（JS `index-DZEKOTAF.js`）。
+- 生产 canonical deployment：`427bad9d`（source `41d276f`，**light/dark 主题 + 自托管 Tailwind（去 CDN）** + 试卷/PDF/打印固定白纸黑字 + 移动端抽屉；此前能力全部保留：Answer Key 板块过滤 + Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量边界收紧 + 槽位元数据规范化 + 纯出题 + B2 优雅降级 + 5 空保证 + MCQ 词数对齐 + 速度恢复）。
+- 主站 JS：`assets/index-DYNw8tX3.js`（CSS `assets/index-D2t2zZ1z.css` + `app-tailwind.css` + `theme-bootstrap.js`）。已核验 `comprequiz.chao.asia`（`no-cache` + 随机参数）返回新产物、`index.html` 不再含 `cdn.tailwindcss.com` / cdnjs（各 0 次）；上一版 `022d2fb2`（JS `index-CyGLruc2.js`）、`12cbfe3a`（JS `index-Cnlmyvj7.js`）。
 - `/workbench.html` 与带新查询参数的 `/workbench` 已返回原出题应用（SPA 回退），不是工作台。
 - 裸 `/workbench` 在 2026-09-10 探测仍命中旧缓存；精确 URL 缓存清除 API 返回 10000 Authentication error（现有 OAuth 缺少权限）。生产回滚已独立核实成功，旧缓存需刷新/过期。
 - 错误历史部署 `484f6bf7`、`e1b25309` 已不作为生产版本，但历史预览仍保留。自动审批拒绝永久删除历史记录，已采用安全回滚完成线上恢复，不再尝试删除。
@@ -62,9 +63,8 @@
 
 ## 5. Git 状态
 
-- 本次起始 HEAD `1ff2164`，此前工作台代码提交 `0bfccaa`、`1463e4e`。
+- 本地 HEAD `41d276f`（light/dark 主题合并点；`main` 与 `ui/overhaul` 同点）。`origin/main` 落后 11 个提交：GitHub 连接被重置，push 待网络恢复后补推。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
-- 本地 HEAD `6f47101`（Answer Key 板块过滤 + Keywords model paragraph + Q&A/Critical 完整答案 + 标题生成 + 分连接词 model answer + 文章库修复 + Sentence Expansion 适配式分级 + continuation 证明 + 单一分句 + 答案键随机散布 + Sentence Insertion 歧义防护 + 单题重生 + B2 质量收紧 + 计划文档）。远程 `main` 同步见操作日志。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
 
@@ -110,7 +110,8 @@
 - 2026-10-31 Q&A/Critical 答案修复：**256/256**、`tsc --noEmit` 无错、构建 `index-DZEKOTAF.js`；新增 4 条测试（完整答案提示词、占位符 q1 检测、空 critical 检测、完整答案通过、校验 warning）。未做真实 API 出题验证。
 - 2026-10-31 Keywords model paragraph：**261/261**、`tsc --noEmit` 无错、构建 `index-Cnlmyvj7.js`；新增 5 条测试（关键词段落提示词、缺段检测、漏词检测、完整段落通过、页面显示 model paragraph）。未做真实 API 出题验证。
 - 2026-10-31 Answer Key 板块过滤：**262/262**、`tsc --noEmit` 无错、构建 `index-CyGLruc2.js`；新增 1 条测试（未选板块不出现空 “ANSWERS” 标题）。未做真实 API 出题验证。
-- 2026-11-02 UI 主题（`ui/overhaul`）：**278/278**、`tsc --noEmit` 无错、构建通过（`dist/assets/index-*.js`）。新增 16 条测试（主题偏好/持久化/应用、试卷 4 种视图无主题串色、暗色规则全部限定在 `.swg-chrome`、导出样式表无 `[data-theme]`/`--swg`、导出 CSS 只含 TestPreview、index.html 不再引用 CDN、打印强制白底黑字）。Playwright（本机 Edge headless）1440×900 与 390×844：亮/暗两套截图、主题跨刷新保持、移动端抽屉开关、暗色打开 AI 配置弹窗；暗色下试卷 `background:#fff`/`color:#171c27`；暗色切 print 后 `body #fff`、`paper #fff`、文字黑、侧栏 `display:none`；**0 console/page error、0 外部请求**。未做真实 API 出题验证，未部署。
+- 2026-11-02 UI 主题（`ui/overhaul`）：**278/278**、`tsc --noEmit` 无错、构建通过（`dist/assets/index-DYNw8tX3.js`）。新增 16 条测试（主题偏好/持久化/应用、试卷 4 种视图无主题串色、暗色规则全部限定在 `.swg-chrome`、导出样式表无 `[data-theme]`/`--swg`、导出 CSS 只含 TestPreview、index.html 不再引用 CDN、打印强制白底黑字）。Playwright（本机 Edge headless）1440×900 与 390×844：亮/暗两套截图、主题跨刷新保持、移动端抽屉开关、暗色打开 AI 配置弹窗；暗色下试卷 `background:#fff`/`color:#171c27`；暗色切 print 后 `body #fff`、`paper #fff`、文字黑、侧栏 `display:none`；**0 console/page error、0 外部请求**。
+- 2026-11-02 生产上线 `427bad9d`（source `41d276f`）：合并后在 `main` 树复跑 **278/278**、`tsc --noEmit` 无错、构建产物与预览一致；线上核验 `comprequiz.chao.asia` JS=`assets/index-DYNw8tX3.js`、CDN 引用 0、1440/390 × 亮/暗 + 暗色打印全部通过、0 console error（唯一外部请求为 CF 自带 analytics beacon）。未做真实 API 出题验证。
 
 ## 8. 后续
 
@@ -220,3 +221,9 @@
 | 2026-11-02 | 线上预览核验（本机 Edge headless）：两个 URL 200、产物名一致、1440/390 × 亮/暗 + 抽屉 + 暗色打印、主题持久化 | ✅ 0 console/page error、0 外部请求；暗色试卷与打印均白纸黑字 |
 | 2026-11-02 | 构建产生的 `public/export-tailwind.css` 顺序噪声已 `git checkout` 回退 | ✅ 工作树干净，未混入 UI 提交 |
 | 2026-11-02 | `git push -u origin ui/overhaul` | ❌ GitHub 连接被重置（`Connection was reset`），远程待同步；本地 3 个提交（`f30935c`、`6aeda95`、docs）已保存 |
+| 2026-11-02 | **用户口径变更**：改完经用户确认说“发了／发／上生产”= 直接上生产。已写入 `SKILL.md` §4/§7、`AGENTS.md` §4、本文件 §3 | ✅ 规则生效；本次按此执行 |
+| 2026-11-02 | 用户确认上线 → `git merge --ff-only ui/overhaul`（main `234ea88`→`41d276f`），在 main 树跑 `npm test`/`tsc --noEmit`/`npm run build` | ✅ 278/278、tsc 无错、产物 `assets/index-DYNw8tX3.js` |
+| 2026-11-02 | 生产部署第 1 次 `--branch main` | ❌ `fetch failed`（到 CF API 的连接被重置），未上线；随后探测 API 可达 |
+| 2026-11-02 | 生产部署重试 `npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch main` | ✅ 部署 `427bad9d`；`https://427bad9d.smart-worksheet-generator.pages.dev` |
+| 2026-11-02 | 生产核验：`comprequiz.chao.asia`（no-cache + 随机参数）JS=`assets/index-DYNw8tX3.js`、含 `app-tailwind.css`/`theme-bootstrap.js`、CDN 引用 0 个；Playwright 1440/390 × 亮/暗 + 暗色打印 | ✅ 0 console/page error；暗色试卷与打印均白纸黑字；唯一外部请求是 CF 自带 analytics beacon |
+| 2026-11-02 | 生产上线为用户指令越界（用户确认上线），记录于本条 | 说明：按用户新口径执行，生产部署不再等待 LOGIC-PDF |

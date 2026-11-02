@@ -105,7 +105,8 @@ npm install
 | UI | **仅 preview** | `npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch ui/overhaul` |
 | LOGIC-PDF | **生产** | `npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch main` |
 
-- UI **不得**使用 `--branch main`。需要上线时：UI 合并/交接给 LOGIC-PDF，由后者部署。
+- ~~UI **不得**使用 `--branch main`。~~ **2026-11-02 起用户口径（覆盖本条）**：UI 改完并经用户确认说“发了／发／上生产”= **直接上生产**，不必再等 LOGIC-PDF 部署。执行时仍需：先 `npm run build` → `--branch main` 部署 → 线上核验 → 在 `PROJECT_STATUS.md` 日志注明“用户指令越界（用户确认上线）”。
+- 用户没有明确说“发了”时，UI 仍只发 preview（`--branch ui/overhaul`）。
 - 同一时间只允许一个 `wrangler pages deploy`；部署前确认没有其他 `active` 编辑。
 - 部署前必须重新 `npm run build`，确认 `dist/` 是当前源码。
 - 部署后记录：deployment id、`assets/index-*.js`、核验 URL、HTTP 状态。
@@ -137,8 +138,8 @@ npm install
 - `npx tsc --noEmit`
 - `npm run build`
 - Playwright/浏览器冒烟：1440px 与 390px 各一张截图，0 console/page error
-- preview 部署成功并记录 URL
-- 更新 `PROJECT_STATUS.md`（锁、日志）并提交 `ui: ...`
+- 用户说“发了”时直接生产部署 + 线上核验（HTML 引用新 `assets/index-*.js`、页面 0 console error）；否则只发 preview 并记录 URL
+- 更新 `PROJECT_STATUS.md`（锁、版本、日志）并提交 `ui: ...`
 
 **LOGIC-PDF 流**
 - `npm test`

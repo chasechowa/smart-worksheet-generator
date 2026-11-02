@@ -47,6 +47,11 @@ deployments (`--branch main`). Shared files (`App.tsx`, `index.html`, `package.j
 holding the matching lock in `PROJECT_STATUS.md` §0. Never rebuild `dist/` or run
 `wrangler pages deploy` while another stream is mid-edit. Full rules: `SKILL.md` §3–§4.
 
+**Exception (user rule, 2026-11-02):** once the user has reviewed a change and says “发了 / 发 /
+上生产”, ship it straight to production even from the UI stream: build → merge into `main` →
+`wrangler pages deploy dist --branch main` → verify live → note “用户指令越界（用户确认上线）” in the
+status log. Without that explicit word, UI stays on previews.
+
 ## 5. Git rules (keep the history clean & safe)
 
 - **Stage specific files** (`git add <path>...`), never `git add .` / `git add -A`.
