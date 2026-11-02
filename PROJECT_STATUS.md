@@ -63,7 +63,7 @@
 
 ## 5. Git 状态
 
-- 本地 HEAD `41d276f`（light/dark 主题合并点；`main` 与 `ui/overhaul` 同点）。`origin/main` 落后 11 个提交：GitHub 连接被重置，push 待网络恢复后补推。
+- 本地 HEAD `d395761`（light/dark 主题 + 生产上线文档；`main` 与 `ui/overhaul` 已同点同步）。`origin/main` 已同步（`71b6f45..d395761`，2026-11-02）。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
@@ -227,3 +227,4 @@
 | 2026-11-02 | 生产部署重试 `npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch main` | ✅ 部署 `427bad9d`；`https://427bad9d.smart-worksheet-generator.pages.dev` |
 | 2026-11-02 | 生产核验：`comprequiz.chao.asia`（no-cache + 随机参数）JS=`assets/index-DYNw8tX3.js`、含 `app-tailwind.css`/`theme-bootstrap.js`、CDN 引用 0 个；Playwright 1440/390 × 亮/暗 + 暗色打印 | ✅ 0 console/page error；暗色试卷与打印均白纸黑字；唯一外部请求是 CF 自带 analytics beacon |
 | 2026-11-02 | 生产上线为用户指令越界（用户确认上线），记录于本条 | 说明：按用户新口径执行，生产部署不再等待 LOGIC-PDF |
+| 2026-11-02 | `docs: ship the theme to production and record the user's go-live rule` 提交（`d395761`：`SKILL.md`、`AGENTS.md`、本文件）并 `git push origin main` | ✅ `71b6f45..d395761`，远程 `main` 已同步；`ui/overhaul` 已快进到同点 |
