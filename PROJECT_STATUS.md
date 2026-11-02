@@ -8,7 +8,7 @@
 
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
-| UI | idle | UI 对话（worktree `../smart-worksheet-generator-ui` / `ui/overhaul`） | 2026-11-02T16:44+08:00 | 本轮已释放。新增 `app.css`、`tailwind.config.js`、`theme.ts`、`components/Icon.tsx`、`components/ThemeToggle.tsx`、`public/theme-bootstrap.js`、`public/favicon.svg`；改 `index.html`、`package.json`、`App.tsx` 壳层、`ProjectPanel.tsx`、`EditorSection.tsx`；生成物 `public/app-tailwind.css` |
+| UI | idle（preview 已部署 `1dabba31`） | UI 对话（worktree `../smart-worksheet-generator-ui` / `ui/overhaul`） | 2026-11-02T17:00+08:00 | 已释放。`ui/overhaul` 已重基线到 `main`，新增 light/dark 主题 + 自托管 Tailwind；仅 preview 部署（分支别名 `ui-overhaul.smart-worksheet-generator.pages.dev`），生产未动 |
 | LOGIC-PDF | idle | 当前对话 | 2026-10-31T08:57+08:00 | 本次只改 Keywords 答案生成/展示，未改壳层；已释放 |
 | DEPLOY | idle | — | — | — |
 
@@ -52,6 +52,13 @@
 - `/workbench.html` 与带新查询参数的 `/workbench` 已返回原出题应用（SPA 回退），不是工作台。
 - 裸 `/workbench` 在 2026-09-10 探测仍命中旧缓存；精确 URL 缓存清除 API 返回 10000 Authentication error（现有 OAuth 缺少权限）。生产回滚已独立核实成功，旧缓存需刷新/过期。
 - 错误历史部署 `484f6bf7`、`e1b25309` 已不作为生产版本，但历史预览仍保留。自动审批拒绝永久删除历史记录，已采用安全回滚完成线上恢复，不再尝试删除。
+
+### 4.1 UI 预览部署（只 `--branch ui/overhaul`，不碰生产）
+
+- 本次 preview deployment：`1dabba31`（source `6aeda95`，分支 `ui/overhaul`）。
+- 部署 URL：`https://1dabba31.smart-worksheet-generator.pages.dev`；分支别名：`https://ui-overhaul.smart-worksheet-generator.pages.dev`。
+- 产物：JS `assets/index-DYNw8tX3.js`、`assets/index-D2t2zZ1z.css`、`app-tailwind.css`、`theme-bootstrap.js`、`favicon.svg`。
+- 已核验：两个 URL 均 HTTP 200；1440/390 × 亮/暗、抽屉、打印（暗色→白纸）全部通过，0 console/page error、0 外部请求，主题跨刷新保持。
 
 ## 5. Git 状态
 
@@ -209,3 +216,7 @@
 | 2026-11-02 | PDF/打印防反色：暗色规则全部限定 `.swg-chrome`，`.swg-paper-frame` 强制 `color-scheme: light`，`@media print` 强制白底黑字；新增 `components/__tests__/themeIsolation.test.tsx`（10 条）守住试卷/导出不受主题影响 | ✅ 暗色下试卷 `#fff`/深色字；暗色切 print 后全白黑字；导出 CSS 无主题规则 |
 | 2026-11-02 | 顺带修移动端：侧栏改为可关抽屉（遮罩 + 关闭按钮），去掉 `document.querySelector('.lg\\:block')` 的类名 hack；新增 `public/favicon.svg` 消除 favicon 404 | ✅ 抽屉开关正常，console 0 error |
 | 2026-11-02 | `ui: add light/dark workspace theme on self-hosted Tailwind` 提交（`f30935c`，分支 `ui/overhaul`，未推送、未部署） | ✅ 16 个文件，未含 `dist/`、`.claude/`、`node_modules/` |
+| 2026-11-02 | `npm run build`（产物 `assets/index-DYNw8tX3.js`）后 preview 部署：`npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch ui/overhaul` | ✅ 部署 `1dabba31`；`https://1dabba31.smart-worksheet-generator.pages.dev`、别名 `https://ui-overhaul.smart-worksheet-generator.pages.dev` |
+| 2026-11-02 | 线上预览核验（本机 Edge headless）：两个 URL 200、产物名一致、1440/390 × 亮/暗 + 抽屉 + 暗色打印、主题持久化 | ✅ 0 console/page error、0 外部请求；暗色试卷与打印均白纸黑字 |
+| 2026-11-02 | 构建产生的 `public/export-tailwind.css` 顺序噪声已 `git checkout` 回退 | ✅ 工作树干净，未混入 UI 提交 |
+| 2026-11-02 | `git push -u origin ui/overhaul` | ❌ GitHub 连接被重置（`Connection was reset`），远程待同步；本地 3 个提交（`f30935c`、`6aeda95`、docs）已保存 |
