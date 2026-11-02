@@ -208,3 +208,4 @@
 | 2026-11-02 | 样式改为构建产物：新增 `app.css`（设计令牌 + `.swg-chrome` 暗色作用域）与 `tailwind.config.js`，`npm run build:appcss` 生成 `public/app-tailwind.css`；`index.html` 去除 `cdn.tailwindcss.com` 与 cdnjs Font Awesome，图标改内联 SVG（`components/Icon.tsx`） | ✅ 0 外部请求，CDN 不可达时不再整站无样式 |
 | 2026-11-02 | PDF/打印防反色：暗色规则全部限定 `.swg-chrome`，`.swg-paper-frame` 强制 `color-scheme: light`，`@media print` 强制白底黑字；新增 `components/__tests__/themeIsolation.test.tsx`（10 条）守住试卷/导出不受主题影响 | ✅ 暗色下试卷 `#fff`/深色字；暗色切 print 后全白黑字；导出 CSS 无主题规则 |
 | 2026-11-02 | 顺带修移动端：侧栏改为可关抽屉（遮罩 + 关闭按钮），去掉 `document.querySelector('.lg\\:block')` 的类名 hack；新增 `public/favicon.svg` 消除 favicon 404 | ✅ 抽屉开关正常，console 0 error |
+| 2026-11-02 | `ui: add light/dark workspace theme on self-hosted Tailwind` 提交（`f30935c`，分支 `ui/overhaul`，未推送、未部署） | ✅ 16 个文件，未含 `dist/`、`.claude/`、`node_modules/` |
