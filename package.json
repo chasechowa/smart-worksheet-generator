@@ -7,8 +7,9 @@
   "type": "module",
   "scripts": {
     "build:css": "tailwindcss -c tailwind-export.config.js -i export.css -o public/export-tailwind.css --minify",
-    "dev": "npm run build:css && vite",
-    "build": "npm run build:css && vite build",
+    "build:appcss": "tailwindcss -c tailwind.config.js -i app.css -o public/app-tailwind.css --minify",
+    "dev": "npm run build:appcss && npm run build:css && vite",
+    "build": "npm run build:appcss && npm run build:css && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },

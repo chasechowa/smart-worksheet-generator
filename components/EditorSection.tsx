@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Icon } from './Icon';
 
 interface EditorSectionProps {
   title: string;
@@ -18,7 +19,7 @@ export const EditorSection: React.FC<EditorSectionProps> = ({ title, onDelete, c
             className="text-red-500 hover:text-red-700 transition-colors"
             title="Delete Section"
           >
-            <i className="fas fa-trash-alt"></i>
+            <Icon name="trash" size={13} />
           </button>
         )}
       </div>

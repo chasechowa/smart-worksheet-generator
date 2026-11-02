@@ -1,0 +1,480 @@
+/* ==========================================================================
+   app.css — workspace shell styles (UI stream owns this file)
+
+   Built to public/app-tailwind.css by `npm run build:appcss`.
+   index.html links the built file; the app no longer loads Tailwind from a CDN.
+
+   Theme model
+   -----------
+   <html data-theme="light|dark"> is the single source of truth. Tokens below
+   are the only place colours are defined.
+
+   IMPORTANT — the worksheet is paper, not chrome:
+   - Every dark override is scoped to `.swg-chrome`, a marker class used on the
+     app chrome only. The preview frame is NOT chrome, so no dark rule can reach
+     the sheet inside it.
+   - `.swg-paper-frame` re-anchors `color-scheme` and a dark text colour so the
+     in-app preview always looks like printed paper.
+   - Exported HTML / PDF never include this file (see BASE_STYLES in App.tsx),
+     and print media is forced back to white paper below.
+   ========================================================================== */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --------------------------------------------------------------------------
+   1. Design tokens
+   -------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  --swg-bg: #eef2f7;
+  --swg-surface: #ffffff;
+  --swg-surface-2: #f8fafc;
+  --swg-surface-3: #eef2f7;
+  --swg-field-bg: #ffffff;
+  --swg-border: #e2e8f0;
+  --swg-border-strong: #cbd5e1;
+
+  --swg-text: #0f172a;
+  --swg-text-muted: #475569;
+  --swg-text-subtle: #64748b;
+  --swg-text-faint: #94a3b8;
+
+  --swg-accent: #4f46e5;
+  --swg-accent-strong: #4338ca;
+  --swg-accent-soft: #eef2ff;
+  --swg-accent-border: #c7d2fe;
+  --swg-on-accent: #ffffff;
+
+  --swg-success: #15803d;
+  --swg-success-soft: #f0fdf4;
+  --swg-success-border: #bbf7d0;
+  --swg-warn: #a16207;
+  --swg-warn-soft: #fefce8;
+  --swg-warn-border: #fde68a;
+  --swg-danger: #b91c1c;
+  --swg-danger-soft: #fef2f2;
+  --swg-danger-border: #fecaca;
+
+  --swg-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --swg-shadow-md: 0 1px 2px rgba(15, 23, 42, 0.05), 0 14px 34px -16px rgba(15, 23, 42, 0.22);
+  --swg-shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.05), 0 26px 60px -24px rgba(15, 23, 42, 0.3);
+
+  --swg-chrome-gradient: linear-gradient(135deg, #f8fafc 0%, #ffffff 46%, #eef2ff 100%);
+  --swg-backdrop: rgba(15, 23, 42, 0.45);
+  --swg-brand-gradient: linear-gradient(90deg, #4f46e5 0%, #2563eb 52%, #06b6d4 100%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --swg-bg: #0b1220;
+  --swg-surface: #141d31;
+  --swg-surface-2: #1a2439;
+  --swg-surface-3: #223049;
+  --swg-field-bg: rgba(255, 255, 255, 0.045);
+  --swg-border: #27344e;
+  --swg-border-strong: #3a4a6d;
+
+  --swg-text: #e6edf8;
+  --swg-text-muted: #b6c3d8;
+  --swg-text-subtle: #91a1bc;
+  --swg-text-faint: #7d8daa;
+
+  --swg-accent: #9ba6ff;
+  --swg-accent-strong: #b4bcff;
+  --swg-accent-soft: rgba(155, 166, 255, 0.14);
+  --swg-accent-border: rgba(155, 166, 255, 0.34);
+  --swg-on-accent: #0b1220;
+
+  --swg-success: #4ade80;
+  --swg-success-soft: rgba(74, 222, 128, 0.12);
+  --swg-success-border: rgba(74, 222, 128, 0.32);
+  --swg-warn: #fbbf24;
+  --swg-warn-soft: rgba(251, 191, 36, 0.12);
+  --swg-warn-border: rgba(251, 191, 36, 0.32);
+  --swg-danger: #f87171;
+  --swg-danger-soft: rgba(248, 113, 113, 0.12);
+  --swg-danger-border: rgba(248, 113, 113, 0.34);
+
+  --swg-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --swg-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.55), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  --swg-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.6), 0 30px 70px -26px rgba(0, 0, 0, 0.9);
+
+  --swg-chrome-gradient: linear-gradient(150deg, #070d18 0%, #0b1220 42%, #111c31 100%);
+  --swg-backdrop: rgba(2, 6, 23, 0.72);
+  --swg-brand-gradient: linear-gradient(90deg, #c7d2fe 0%, #bfdbfe 52%, #a5f3fc 100%);
+}
+
+/* --------------------------------------------------------------------------
+   2. Page base
+   -------------------------------------------------------------------------- */
+
+html {
+  background: var(--swg-bg);
+}
+
+/* `html body` outranks index.css's plain `body` rule: Vite injects the bundled
+   index.css after this file, and the shell needs its own UI font, not Arial. */
+html body {
+  background: var(--swg-bg);
+  color: var(--swg-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* index.css pins #root to a slate colour for the light sheet; keep dark chrome readable. */
+[data-theme='dark'] #root {
+  color: var(--swg-text);
+}
+
+/* The app root carries `text-gray-900` for light mode; in dark it must inherit
+   the token colour or every unclassed label/heading stays near-black. */
+[data-theme='dark'] .swg-app-root {
+  background-color: var(--swg-bg);
+  color: var(--swg-text);
+}
+
+::selection {
+  background: var(--swg-accent-soft);
+  color: var(--swg-text);
+}
+
+/* --------------------------------------------------------------------------
+   3. Chrome surfaces
+   -------------------------------------------------------------------------- */
+
+.swg-home-bg {
+  background: var(--swg-chrome-gradient);
+}
+
+.swg-sidebar {
+  background: var(--swg-surface);
+  border-right: 1px solid var(--swg-border);
+}
+
+.swg-topbar {
+  background: var(--swg-surface);
+  border-bottom: 1px solid var(--swg-border);
+}
+
+.swg-modal-backdrop {
+  background: var(--swg-backdrop);
+}
+
+.swg-modal {
+  background: var(--swg-surface);
+  border: 1px solid var(--swg-border);
+  box-shadow: var(--swg-shadow-lg);
+}
+
+.swg-brand-text {
+  background-image: var(--swg-brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Theme toggle ------------------------------------------------------------- */
+
+.swg-theme-toggle {
+  align-items: center;
+  background: var(--swg-surface);
+  border: 1px solid var(--swg-border);
+  border-radius: 999px;
+  color: var(--swg-text-subtle);
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.swg-theme-toggle:hover {
+  border-color: var(--swg-accent-border);
+}
+
+.swg-theme-toggle__option {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  gap: 0.3rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 0.35rem 0.55rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.swg-theme-toggle__option[aria-pressed='true'] {
+  background: var(--swg-accent-soft);
+  color: var(--swg-accent);
+}
+
+/* Paper ------------------------------------------------------------------- */
+
+/* The preview is paper, never chrome: force light rendering even in dark mode. */
+.swg-paper-frame {
+  color-scheme: light;
+  color: #111827;
+}
+
+.swg-paper-frame input,
+.swg-paper-frame textarea,
+.swg-paper-frame select {
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   4. Dark chrome overrides
+   Scoped to .swg-chrome so nothing here can reach the worksheet paper.
+   Unlayered rules beat Tailwind's layered utilities, so light mode is untouched.
+   -------------------------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome .bg-white,
+[data-theme='dark'] .swg-chrome .bg-white\/85,
+[data-theme='dark'] .swg-chrome .bg-white\/90,
+[data-theme='dark'] .swg-chrome .bg-white\/70 {
+  background-color: var(--swg-surface);
+}
+
+[data-theme='dark'] .swg-chrome .bg-gray-50,
+[data-theme='dark'] .swg-chrome .bg-gray-50\/80 {
+  background-color: var(--swg-surface-2);
+}
+
+[data-theme='dark'] .swg-chrome .bg-gray-100 {
+  background-color: var(--swg-bg);
+}
+
+[data-theme='dark'] .swg-chrome .bg-gray-200 {
+  background-color: var(--swg-surface-3);
+}
+
+[data-theme='dark'] .swg-chrome .bg-gray-400 {
+  background-color: var(--swg-surface-3);
+}
+
+[data-theme='dark'] .swg-chrome .bg-gray-600,
+[data-theme='dark'] .swg-chrome .bg-gray-800 {
+  background-color: var(--swg-surface-3);
+}
+
+[data-theme='dark'] .swg-chrome .bg-blue-50,
+[data-theme='dark'] .swg-chrome .bg-indigo-50,
+[data-theme='dark'] .swg-chrome .bg-indigo-50\/40 {
+  background-color: var(--swg-accent-soft);
+}
+
+[data-theme='dark'] .swg-chrome .bg-green-50,
+[data-theme='dark'] .swg-chrome .bg-emerald-50 {
+  background-color: var(--swg-success-soft);
+}
+
+[data-theme='dark'] .swg-chrome .bg-red-50 {
+  background-color: var(--swg-danger-soft);
+}
+
+[data-theme='dark'] .swg-chrome .bg-yellow-50 {
+  background-color: var(--swg-warn-soft);
+}
+
+[data-theme='dark'] .swg-chrome .bg-black\/40 {
+  background-color: var(--swg-backdrop);
+}
+
+/* Text ------------------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome .text-gray-900,
+[data-theme='dark'] .swg-chrome .text-gray-800,
+[data-theme='dark'] .swg-chrome .text-gray-700 {
+  color: var(--swg-text);
+}
+
+[data-theme='dark'] .swg-chrome .text-gray-600,
+[data-theme='dark'] .swg-chrome .text-gray-500 {
+  color: var(--swg-text-muted);
+}
+
+[data-theme='dark'] .swg-chrome .text-gray-400 {
+  color: var(--swg-text-subtle);
+}
+
+[data-theme='dark'] .swg-chrome .text-gray-300 {
+  color: var(--swg-text-faint);
+}
+
+[data-theme='dark'] .swg-chrome .text-indigo-600,
+[data-theme='dark'] .swg-chrome .text-indigo-400,
+[data-theme='dark'] .swg-chrome .text-indigo-800,
+[data-theme='dark'] .swg-chrome .text-blue-600 {
+  color: var(--swg-accent);
+}
+
+[data-theme='dark'] .swg-chrome .text-green-600,
+[data-theme='dark'] .swg-chrome .text-green-700,
+[data-theme='dark'] .swg-chrome .text-green-800,
+[data-theme='dark'] .swg-chrome .text-emerald-600 {
+  color: var(--swg-success);
+}
+
+[data-theme='dark'] .swg-chrome .text-yellow-600,
+[data-theme='dark'] .swg-chrome .text-yellow-700,
+[data-theme='dark'] .swg-chrome .text-yellow-800 {
+  color: var(--swg-warn);
+}
+
+[data-theme='dark'] .swg-chrome .text-red-400,
+[data-theme='dark'] .swg-chrome .text-red-500,
+[data-theme='dark'] .swg-chrome .text-red-600,
+[data-theme='dark'] .swg-chrome .text-red-700 {
+  color: var(--swg-danger);
+}
+
+/* Borders ---------------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome .border-gray-100,
+[data-theme='dark'] .swg-chrome .border-gray-200 {
+  border-color: var(--swg-border);
+}
+
+[data-theme='dark'] .swg-chrome .border-gray-300 {
+  border-color: var(--swg-border-strong);
+}
+
+[data-theme='dark'] .swg-chrome .border-indigo-100,
+[data-theme='dark'] .swg-chrome .border-indigo-100\/50,
+[data-theme='dark'] .swg-chrome .border-indigo-200,
+[data-theme='dark'] .swg-chrome .border-blue-200,
+[data-theme='dark'] .swg-chrome .border-blue-600 {
+  border-color: var(--swg-accent-border);
+}
+
+[data-theme='dark'] .swg-chrome .border-green-200 {
+  border-color: var(--swg-success-border);
+}
+
+[data-theme='dark'] .swg-chrome .border-red-200 {
+  border-color: var(--swg-danger-border);
+}
+
+[data-theme='dark'] .swg-chrome .border-yellow-200 {
+  border-color: var(--swg-warn-border);
+}
+
+/* Hover / focus ---------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome .hover\:bg-gray-50:hover,
+[data-theme='dark'] .swg-chrome .hover\:bg-white:hover {
+  background-color: var(--swg-surface-2);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:bg-gray-200:hover,
+[data-theme='dark'] .swg-chrome .hover\:bg-gray-300:hover {
+  background-color: var(--swg-surface-3);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:bg-gray-700:hover,
+[data-theme='dark'] .swg-chrome .hover\:bg-gray-900:hover {
+  background-color: var(--swg-surface-3);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:bg-indigo-50:hover,
+[data-theme='dark'] .swg-chrome .hover\:bg-indigo-50\/40:hover {
+  background-color: var(--swg-accent-soft);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:text-indigo-600:hover {
+  color: var(--swg-accent);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:text-gray-600:hover {
+  color: var(--swg-text);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:text-red-600:hover,
+[data-theme='dark'] .swg-chrome .hover\:text-red-700:hover {
+  color: var(--swg-danger);
+}
+
+[data-theme='dark'] .swg-chrome .hover\:border-indigo-200:hover {
+  border-color: var(--swg-accent-border);
+}
+
+/* Form controls ---------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome input:not([type='checkbox']):not([type='radio']):not([type='file']),
+[data-theme='dark'] .swg-chrome select,
+[data-theme='dark'] .swg-chrome textarea {
+  background-color: var(--swg-field-bg);
+  border-color: var(--swg-border);
+  color: var(--swg-text);
+}
+
+[data-theme='dark'] .swg-chrome input::placeholder,
+[data-theme='dark'] .swg-chrome textarea::placeholder {
+  color: var(--swg-text-faint);
+}
+
+[data-theme='dark'] .swg-chrome option {
+  background-color: var(--swg-surface);
+  color: var(--swg-text);
+}
+
+[data-theme='dark'] .swg-chrome input[type='checkbox'] {
+  accent-color: var(--swg-accent);
+}
+
+[data-theme='dark'] .swg-chrome .placeholder-gray-300::placeholder {
+  color: var(--swg-text-faint);
+}
+
+/* Shadows ---------------------------------------------------------------- */
+
+[data-theme='dark'] .swg-chrome .shadow-sm {
+  box-shadow: var(--swg-shadow-sm);
+}
+
+[data-theme='dark'] .swg-chrome .shadow-lg {
+  box-shadow: var(--swg-shadow-md);
+}
+
+[data-theme='dark'] .swg-chrome .shadow-xl {
+  box-shadow: var(--swg-shadow-lg);
+}
+
+/* --------------------------------------------------------------------------
+   5. Print / export safety
+   The sheet must always print as black-on-white, whatever the app theme is.
+   -------------------------------------------------------------------------- */
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  [data-theme='dark'] .swg-chrome,
+  [data-theme='dark'] .swg-sidebar,
+  [data-theme='dark'] .swg-modal,
+  [data-theme='dark'] .swg-home-bg {
+    background: #ffffff !important;
+    border-color: #d1d5db !important;
+    color: #000000 !important;
+  }
+
+  /* Chrome is hidden by .no-print / index.css, so this only guards stray nodes. */
+  [data-theme='dark'] .swg-chrome * {
+    color: #000000 !important;
+  }
+
+  .swg-theme-toggle {
+    display: none !important;
+  }
+}

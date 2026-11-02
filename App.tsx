@@ -11,6 +11,9 @@ import TestPreview, { Toggle } from './components/TestPreview';
 import { ConfigPanel } from './components/ConfigPanel';
 import { ProjectPanel } from './components/ProjectPanel';
 import { ValidationPanel } from './components/ValidationPanel';
+import { Icon } from './components/Icon';
+import { ThemeToggle } from './components/ThemeToggle';
+import { applyTheme, detectInitialTheme, persistTheme, type Theme } from './theme';
 
 type ViewMode = 'editor' | 'print-std' | 'print-compact' | 'interactive' | 'pdf';
 
@@ -768,6 +771,20 @@ export default function App() {
   const [refinementSummary, setRefinementSummary] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
   const [configEverSaved, setConfigEverSaved] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Workspace theme. Shell only: the worksheet paper, print output and the
+  // HTML/PDF exports are fixed to ink-on-white (see app.css / theme isolation test).
+  const [theme, setTheme] = useState<Theme>(detectInitialTheme);
+
+  useEffect(() => {
+    applyTheme(theme, document.documentElement, document.querySelector('meta[name="theme-color"]'));
+  }, [theme]);
+
+  const handleThemeChange = (next: Theme) => {
+    setTheme(next);
+    persistTheme(next, window.localStorage);
+  };
 
   // Auto-open config on first visit if no API key
   useEffect(() => {
@@ -1307,7 +1324,7 @@ export default function App() {
     <div className={`space-y-6 ${isCompact ? '' : 'w-full'}`}>
       {!isCompact && (
         <div className="mb-6">
-          <h1 className="text-4xl xl:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 uppercase tracking-[0.12em] mb-3">
+          <h1 className="swg-brand-text text-4xl xl:text-5xl font-black uppercase tracking-[0.12em] mb-3">
             Smart Worksheet
           </h1>
           <div className="flex items-center gap-3 mb-3">
@@ -1394,11 +1411,17 @@ export default function App() {
       )}
 
       {showConfig && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowConfig(false)}>
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="swg-chrome swg-modal-backdrop fixed inset-0 z-50 flex items-center justify-center" onClick={() => setShowConfig(false)}>
+          <div className="swg-modal rounded-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-3 border-b">
               <span className="text-sm font-bold">AI Configuration</span>
-              <button onClick={() => setShowConfig(false)} className="text-gray-400 hover:text-gray-600 text-lg leading-none">&times;</button>
+              <button
+                onClick={() => setShowConfig(false)}
+                aria-label="Close configuration"
+                className="text-gray-400 hover:text-gray-600 leading-none inline-flex"
+              >
+                <Icon name="close" size={18} />
+              </button>
             </div>
             <div className="p-3">
               <ConfigPanel embedded onSaved={() => { setShowConfig(false); setConfigEverSaved(true); }} />
@@ -1460,7 +1483,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 font-sans text-gray-900">
+    <div className="swg-app-root min-h-screen bg-gray-100 font-sans text-gray-900">
       <style>{`
         ${PREVIEW_WORKSHEET_STYLES}
         @media print {
@@ -1471,8 +1494,11 @@ export default function App() {
 
       {!data ? (
         // === WIDE WORKSPACE LAYOUT (before generation) ===
-        <div className="min-h-screen p-5 xl:p-8 no-print bg-gradient-to-br from-slate-50 via-white to-indigo-50">
+        <div className="swg-chrome swg-home-bg min-h-screen p-5 xl:p-8 no-print">
           <div className="mx-auto w-full max-w-[1500px]">
+            <div className="mb-4 flex justify-end">
+              <ThemeToggle theme={theme} onChange={handleThemeChange} />
+            </div>
             <div className="grid gap-5 xl:gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
               <section className="min-w-0 bg-white/85 backdrop-blur-sm rounded-2xl shadow-xl shadow-indigo-500/5 border border-indigo-100/50 p-6 xl:p-8">
                 {renderInputCore(false, false, false)}
@@ -1511,21 +1537,44 @@ export default function App() {
       ) : (
         // === SPLIT SIDEBAR LAYOUT (after generation) ===
         <>
-          {/* Sidebar */}
-          <div className="fixed top-0 left-0 h-full w-[420px] bg-white border-r shadow-lg p-5 overflow-y-auto hidden lg:block no-print z-50">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h1 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-600 uppercase tracking-wider">Smart Worksheet</h1>
+          {/* Mobile drawer backdrop */}
+          {mobileSidebarOpen && (
+            <div
+              className="swg-chrome fixed inset-0 z-40 bg-black/40 lg:hidden no-print"
+              onClick={() => setMobileSidebarOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
+          {/* Sidebar — fixed rail on desktop, slide-over drawer on mobile */}
+          <div
+            className={`swg-chrome swg-sidebar fixed top-0 left-0 h-full w-[min(92vw,420px)] lg:w-[420px] shadow-lg p-5 overflow-y-auto no-print z-50 ${
+              mobileSidebarOpen ? 'block' : 'hidden'
+            } lg:block`}
+          >
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="min-w-0">
+                <h1 className="swg-brand-text text-lg font-black uppercase tracking-wider truncate">Smart Worksheet</h1>
                 <span className="text-[9px] font-bold tracking-[0.2em] text-indigo-400 uppercase">OTIA EXCLUSIVE</span>
               </div>
-              <button
-                onClick={handleReset}
-                className="text-xs text-gray-400 hover:text-indigo-600 font-bold transition-colors mt-1"
-                title="Back to home"
-              >
-                <i className="fas fa-home mr-1"></i>Home
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <ThemeToggle theme={theme} onChange={handleThemeChange} compact />
+                <button
+                  onClick={() => setMobileSidebarOpen(false)}
+                  aria-label="Close panel"
+                  className="lg:hidden text-gray-400 hover:text-indigo-600 inline-flex"
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
             </div>
+            <button
+              onClick={handleReset}
+              className="mb-4 text-xs text-gray-400 hover:text-indigo-600 font-bold transition-colors inline-flex items-center gap-1"
+              title="Back to home"
+            >
+              <Icon name="home" size={13} />Home
+            </button>
             {renderInputCore(true)}
 
             <div className="border-t pt-6">
@@ -1557,16 +1606,18 @@ export default function App() {
                           <button
                               onClick={() => moveSection(index, 'up')}
                               disabled={index === 0}
-                              className="w-5 h-5 flex items-center justify-center text-[10px] bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-30"
+                              aria-label="Move section up"
+                              className="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-30"
                           >
-                              <i className="fas fa-arrow-up"></i>
+                              <Icon name="arrow-up" size={11} />
                           </button>
                           <button
                               onClick={() => moveSection(index, 'down')}
                               disabled={index === sectionOrder.length - 1}
-                              className="w-5 h-5 flex items-center justify-center text-[10px] bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-30"
+                              aria-label="Move section down"
+                              className="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-30"
                           >
-                              <i className="fas fa-arrow-down"></i>
+                              <Icon name="arrow-down" size={11} />
                           </button>
                       </div>
                    </div>
@@ -1622,14 +1673,14 @@ export default function App() {
             </div>
 
             <div className="flex gap-2 pt-4">
-              <button onClick={() => window.print()} className="flex-1 bg-gray-800 text-white py-2.5 rounded-xl font-bold text-xs hover:bg-gray-900 transition-colors" title="Print">
-                <i className="fas fa-print mr-1"></i>Print
+              <button onClick={() => window.print()} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-gray-800 text-white py-2.5 rounded-xl font-bold text-xs hover:bg-gray-900 transition-colors" title="Print">
+                <Icon name="printer" size={13} />Print
               </button>
-              <button onClick={handleExportHTML} className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-2.5 rounded-xl font-bold text-xs hover:from-emerald-600 hover:to-teal-700 transition-all" title="Export HTML">
-                 <i className="fas fa-file-code mr-1"></i>HTML
+              <button onClick={handleExportHTML} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-2.5 rounded-xl font-bold text-xs hover:from-emerald-600 hover:to-teal-700 transition-all" title="Export HTML">
+                 <Icon name="code" size={13} />HTML
               </button>
-              <button onClick={handleExportPDF} className="flex-1 bg-gradient-to-r from-rose-500 to-pink-600 text-white py-2.5 rounded-xl font-bold text-xs hover:from-rose-600 hover:to-pink-700 transition-all" title="Export PDF">
-                 <i className="fas fa-file-pdf mr-1"></i>PDF
+              <button onClick={handleExportPDF} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white py-2.5 rounded-xl font-bold text-xs hover:from-rose-600 hover:to-pink-700 transition-all" title="Export PDF">
+                 <Icon name="file-pdf" size={13} />PDF
               </button>
             </div>
           </div>
@@ -1637,28 +1688,24 @@ export default function App() {
           {/* Main Area */}
           <div className="lg:ml-[420px] min-h-screen">
              {/* Mobile Nav */}
-             <div className="lg:hidden bg-white/90 backdrop-blur-sm shadow-sm border-b border-gray-100 p-4 flex justify-between items-center no-print sticky top-0 z-40">
-                <div>
-                  <h1 className="font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-600 text-sm uppercase tracking-wider">Smart Worksheet</h1>
+             <div className="swg-chrome swg-topbar lg:hidden p-4 flex justify-between items-center gap-3 no-print sticky top-0 z-40">
+                <div className="min-w-0">
+                  <h1 className="swg-brand-text font-black text-sm uppercase tracking-wider truncate">Smart Worksheet</h1>
                   <span className="text-[8px] font-bold tracking-[0.2em] text-indigo-400 uppercase">OTIA EXCLUSIVE</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 shrink-0">
+                  <ThemeToggle theme={theme} onChange={handleThemeChange} compact />
                   <button
-                    onClick={handleReset}
-                    className="text-xs text-gray-500 hover:text-indigo-600 font-bold transition-colors"
+                    onClick={() => setMobileSidebarOpen(true)}
+                    aria-label="Open panel"
+                    className="text-gray-600 hover:text-indigo-600 inline-flex"
                   >
-                    <i className="fas fa-home mr-1"></i>Home
-                  </button>
-                  <button
-                    onClick={() => { document.querySelector('.lg\\:block')?.classList.remove('hidden'); }}
-                    className="text-gray-600"
-                  >
-                    <i className="fas fa-bars"></i>
+                    <Icon name="menu" size={20} />
                   </button>
                 </div>
              </div>
 
-             <div className={`p-0 lg:p-8 worksheet-preview-scope ${viewMode === 'print-compact' ? 'preview-export preview-compact' : viewMode === 'print-std' || viewMode === 'pdf' ? 'preview-export preview-standard' : ''}`}>
+             <div className={`swg-paper-frame p-0 lg:p-8 worksheet-preview-scope ${viewMode === 'print-compact' ? 'preview-export preview-compact' : viewMode === 'print-std' || viewMode === 'pdf' ? 'preview-export preview-standard' : ''}`}>
                 <TestPreview
                   data={data}
                   settings={settings}

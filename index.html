@@ -1,14 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Smart Worksheet Generator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#eef2f7" />
+    <!-- Applies the saved theme before first paint so there is no light flash. -->
+    <script src="/theme-bootstrap.js"></script>
     <link rel="stylesheet" href="/index.css">
-</head>
-  <body class="bg-gray-100 text-gray-900 min-h-screen">
+    <!-- Built by `npm run build:appcss` (Tailwind + workspace theme tokens). -->
+    <link rel="stylesheet" href="/app-tailwind.css">
+  </head>
+  <body class="min-h-screen">
     <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
 </body>

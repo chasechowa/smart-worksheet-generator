@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Project, ProjectMeta } from '../types';
 import { getProjects, deleteProject, exportProject, importProject, getProject } from '../services/storageService';
+import { Icon } from './Icon';
 
 interface ProjectPanelProps {
   currentProject: Project | null;
@@ -79,8 +80,8 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = ({ currentProject, onLo
           {item.kind === 'article' ? 'Text only' : 'Worksheet'} · {item.difficulty}
         </div>
       </div>
-      <button onClick={() => handleDelete(item.id)} className="text-red-400 hover:text-red-600 ml-2">
-        <i className="fas fa-trash-alt"></i>
+      <button onClick={() => handleDelete(item.id)} aria-label={`Delete ${item.title}`} className="text-red-400 hover:text-red-600 ml-2">
+        <Icon name="trash" size={12} />
       </button>
     </div>
   );
@@ -94,15 +95,15 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = ({ currentProject, onLo
             onClick={handleSave}
             disabled={saving}
             title="Save current worksheet"
-            className="w-6 h-6 flex items-center justify-center bg-blue-600 text-white rounded text-[10px] disabled:opacity-50"
+            className="w-6 h-6 flex items-center justify-center bg-blue-600 text-white rounded disabled:opacity-50"
           >
-            <i className={`fas ${saving ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
+            <Icon name={saving ? 'spinner' : 'save'} size={12} className={saving ? 'animate-spin' : ''} />
           </button>
-          <button onClick={handleExport} disabled={!currentProject} title="Export selected item" className="w-6 h-6 flex items-center justify-center bg-green-600 text-white rounded text-[10px] disabled:opacity-30">
-            <i className="fas fa-download"></i>
+          <button onClick={handleExport} disabled={!currentProject} title="Export selected item" className="w-6 h-6 flex items-center justify-center bg-green-600 text-white rounded disabled:opacity-30">
+            <Icon name="download" size={12} />
           </button>
-          <button onClick={() => setShowImport(!showImport)} title="Import item" className="w-6 h-6 flex items-center justify-center bg-gray-600 text-white rounded text-[10px]">
-            <i className="fas fa-upload"></i>
+          <button onClick={() => setShowImport(!showImport)} title="Import item" className="w-6 h-6 flex items-center justify-center bg-gray-600 text-white rounded">
+            <Icon name="upload" size={12} />
           </button>
         </div>
       </div>

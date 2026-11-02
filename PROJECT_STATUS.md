@@ -8,7 +8,7 @@
 
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
-| UI | **active** | UI 对话（本对话，worktree `../smart-worksheet-generator-ui` / `ui/overhaul`） | 2026-10-29T08:48+08:00 | 先只读勘察；预计 `index.html`（共享，链接）、新建 `app.css`、`tailwind.app.config.js`、`App.tsx` 壳层、`ConfigPanel/ProjectPanel/ValidationPanel/InputSection/EditorSection.tsx`、`package.json`（共享） |
+| UI | idle | UI 对话（worktree `../smart-worksheet-generator-ui` / `ui/overhaul`） | 2026-11-02T16:44+08:00 | 本轮已释放。新增 `app.css`、`tailwind.config.js`、`theme.ts`、`components/Icon.tsx`、`components/ThemeToggle.tsx`、`public/theme-bootstrap.js`、`public/favicon.svg`；改 `index.html`、`package.json`、`App.tsx` 壳层、`ProjectPanel.tsx`、`EditorSection.tsx`；生成物 `public/app-tailwind.css` |
 | LOGIC-PDF | idle | 当前对话 | 2026-10-31T08:57+08:00 | 本次只改 Keywords 答案生成/展示，未改壳层；已释放 |
 | DEPLOY | idle | — | — | — |
 
@@ -22,6 +22,8 @@
 `comprequiz.chao.asia` 现运行纯出题版本 `022d2fb2`（source `6f47101`；JS `index-CyGLruc2.js`）。本轮修复 **Answer Key 给未勾选板块也渲染空 “ANSWERS” 标签**：答案页现在按 `visibleSections` 过滤，并对 Summary/MC/Sentence Insertion/Writing 增加“无内容不渲染标题”的保护。此前补上 **Keywords 的参考答案**（`keys.keywords` model paragraph）。此前修复 **Q&A Chain 答案只显示 q1–q4、Critical Thinking 无答案**。此前修复**答案键重复**：模型答案偏 A，加上确定性的分布轮换，会让两次生成得到同一串 A/B/C/D；现在整卷生成会随机散布最终答案位置（保持 A/B/C/D 平衡，选项随答案一起旋转），提示词也要求答案位置分散、示例答案改为 B。此前新增**Sentence Insertion 歧义防护**：禁止以 Such/This/These/It/They 等裸回指开头并放在 [1]，therefore/thus/consequently 类结论句必须放 [4]；提示词要求逐位置自检，校验器对这两类给出 warning。此前新增**单题重生**（编辑视图每题 ↻，按原槽位重写、最多 3 次质量重试、就地替换、一步 Undo）；同时**收紧 B2 质量边界**：Q2 禁止数字/统计口径，干扰项禁止绝对化与离题，Q7 引文必须等长且错误项不得也支持同一主张，Q8 题干必须锚定具体语言信号。继续保留上一轮 B2 校验元数据规范化（大小写/空格/斜杠容错，残留差异自动对齐为 warning）。此前**恢复 MCQ 生成速度**：A2/B1/C1 不再因长度触发重试（回到 2 个并行请求）；B2 保留槽位/证据重试，但长度问题最多 1 轮。**MCQ 干扰项长度规则仍生效**：每个干扰项与正确答案**词数差 ≤ 2**，不合规只警告、不阻断。此前已有 **TOEFL 式「Sentence Insertion」板块**（默认关闭，A2–C1，每份 2 题）、**Summary 恰好 5 个空**、**B2 生成不硬失败**。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
 
 **用户纠正：个人工作台必须是独立网站，先只在本地开发；等用户给独立地址后再用 CF 部署。不得再次将工作台发布到本项目。**
+
+**UI 分支 `ui/overhaul`（未上线，仅 worktree + preview）**：已加入 **light / dark 双主题** 与**自托管 Tailwind**。主题只作用于工作台外壳（`[data-theme]` + `.swg-chrome` 作用域），试卷纸张、打印与 HTML/PDF 导出固定为白纸黑字：`.swg-paper-frame` 重新锚定 `color-scheme: light`，`@media print` 强制白底黑字，导出文档不含 `app.css`/主题变量，并有 `components/__tests__/themeIsolation.test.tsx` 守住这三条。应用不再从 `cdn.tailwindcss.com` / cdnjs 取 Tailwind 与 Font Awesome，改为 `npm run build:appcss` 生成 `public/app-tailwind.css` + 内联 SVG 图标（本机网络对两个 CDN 均不可达时，旧版整站无样式）。
 
 ## 2. 项目与运行环境
 
@@ -101,12 +103,16 @@
 - 2026-10-31 Q&A/Critical 答案修复：**256/256**、`tsc --noEmit` 无错、构建 `index-DZEKOTAF.js`；新增 4 条测试（完整答案提示词、占位符 q1 检测、空 critical 检测、完整答案通过、校验 warning）。未做真实 API 出题验证。
 - 2026-10-31 Keywords model paragraph：**261/261**、`tsc --noEmit` 无错、构建 `index-Cnlmyvj7.js`；新增 5 条测试（关键词段落提示词、缺段检测、漏词检测、完整段落通过、页面显示 model paragraph）。未做真实 API 出题验证。
 - 2026-10-31 Answer Key 板块过滤：**262/262**、`tsc --noEmit` 无错、构建 `index-CyGLruc2.js`；新增 1 条测试（未选板块不出现空 “ANSWERS” 标题）。未做真实 API 出题验证。
+- 2026-11-02 UI 主题（`ui/overhaul`）：**278/278**、`tsc --noEmit` 无错、构建通过（`dist/assets/index-*.js`）。新增 16 条测试（主题偏好/持久化/应用、试卷 4 种视图无主题串色、暗色规则全部限定在 `.swg-chrome`、导出样式表无 `[data-theme]`/`--swg`、导出 CSS 只含 TestPreview、index.html 不再引用 CDN、打印强制白底黑字）。Playwright（本机 Edge headless）1440×900 与 390×844：亮/暗两套截图、主题跨刷新保持、移动端抽屉开关、暗色打开 AI 配置弹窗；暗色下试卷 `background:#fff`/`color:#171c27`；暗色切 print 后 `body #fff`、`paper #fff`、文字黑、侧栏 `display:none`；**0 console/page error、0 外部请求**。未做真实 API 出题验证，未部署。
 
 ## 8. 后续
 
 - 工作台后续仅在独立目录开发，遵守其中 AGENTS.md 与 README.md；等用户指定地址后才部署。
 - 工作台数据按浏览器来源隔离，原网址数据不会自动迁移，需备份导入导出。
 - 出题可选优化：MC 选项长度、syntax 原文连续性警告，以及 Worker 部署脚本。
+- **UI 待办**：等用户确认后再做 preview 部署（`npx wrangler pages deploy dist --project-name smart-worksheet-generator --branch ui/overhaul`，禁止 `--branch main`）；合并回 `main` 由 LOGIC-PDF 或用户执行。
+- **UI handoff 给 LOGIC-PDF**：编辑视图的 `Print` 按钮直接 `window.print()`，而 `.editable-field` 带 `no-print`，所以从 editor 视图打印会缺题干/选项（需先切 print-std）。属打印/版式归属，未改。
+- **UI 待办**：移动端 Level/Instructor 两列布局会把「B2 (Upper Intermediate)」截断（旧有问题，未在本次主题改动中处理）。
 
 ## 11. 操作日志（本地痕迹，每次追加一行）
 
@@ -197,3 +203,8 @@
 | 2026-10-31 | 修复 Answer Key 空白标签：按 visibleSections 过滤 + 无内容不渲染标题；commit `6f47101` | ✅ 262/262、tsc 无错 |
 | 2026-10-31 | 重新构建并部署 CF Pages | ✅ 部署 `022d2fb2`（Production/main，source `6f47101`），产物 `index-CyGLruc2.js` |
 | 2026-10-31 | GitHub 不可达，创建本地 + OneDrive 备份：完整 bundle、main/UI 源码 zip、dist、UI 补丁、RESTORE.md；实际 clone 恢复测试通过 | ✅ bundle 可恢复 `2101aec`，校验和一致 |
+| 2026-11-02 | UI 流把 `ui/overhaul` 重基线到 `main`（落后 20 个提交，含 App.tsx 逻辑改动） | ✅ `git checkout -B ui/overhaul main`（分支原无独有提交），工作树干净 |
+| 2026-11-02 | 新增 light/dark 主题：`theme.ts` + `components/ThemeToggle.tsx`、`<html data-theme>` + `public/theme-bootstrap.js` 首帧生效、localStorage `swg_theme` 记忆、跟随系统偏好 | ✅ 主题跨刷新保持；1440/390 双主题截图正常 |
+| 2026-11-02 | 样式改为构建产物：新增 `app.css`（设计令牌 + `.swg-chrome` 暗色作用域）与 `tailwind.config.js`，`npm run build:appcss` 生成 `public/app-tailwind.css`；`index.html` 去除 `cdn.tailwindcss.com` 与 cdnjs Font Awesome，图标改内联 SVG（`components/Icon.tsx`） | ✅ 0 外部请求，CDN 不可达时不再整站无样式 |
+| 2026-11-02 | PDF/打印防反色：暗色规则全部限定 `.swg-chrome`，`.swg-paper-frame` 强制 `color-scheme: light`，`@media print` 强制白底黑字；新增 `components/__tests__/themeIsolation.test.tsx`（10 条）守住试卷/导出不受主题影响 | ✅ 暗色下试卷 `#fff`/深色字；暗色切 print 后全白黑字；导出 CSS 无主题规则 |
+| 2026-11-02 | 顺带修移动端：侧栏改为可关抽屉（遮罩 + 关闭按钮），去掉 `document.querySelector('.lg\\:block')` 的类名 hack；新增 `public/favicon.svg` 消除 favicon 404 | ✅ 抽屉开关正常，console 0 error |
