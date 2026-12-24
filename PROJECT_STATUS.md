@@ -1,6 +1,6 @@
 # PROJECT STATUS — Smart Worksheet Generator
 
-最后更新：**2026-10-29**
+最后更新：**2026-12-24**
 
 ## 0. 分工锁（每次开工前更新）
 
@@ -19,11 +19,13 @@
 
 ## 1. 当前状态
 
-`comprequiz.chao.asia` 现运行纯出题版本 `022d2fb2`（source `6f47101`；JS `index-CyGLruc2.js`）。本轮修复 **Answer Key 给未勾选板块也渲染空 “ANSWERS” 标签**：答案页现在按 `visibleSections` 过滤，并对 Summary/MC/Sentence Insertion/Writing 增加“无内容不渲染标题”的保护。此前补上 **Keywords 的参考答案**（`keys.keywords` model paragraph）。此前修复 **Q&A Chain 答案只显示 q1–q4、Critical Thinking 无答案**。此前修复**答案键重复**：模型答案偏 A，加上确定性的分布轮换，会让两次生成得到同一串 A/B/C/D；现在整卷生成会随机散布最终答案位置（保持 A/B/C/D 平衡，选项随答案一起旋转），提示词也要求答案位置分散、示例答案改为 B。此前新增**Sentence Insertion 歧义防护**：禁止以 Such/This/These/It/They 等裸回指开头并放在 [1]，therefore/thus/consequently 类结论句必须放 [4]；提示词要求逐位置自检，校验器对这两类给出 warning。此前新增**单题重生**（编辑视图每题 ↻，按原槽位重写、最多 3 次质量重试、就地替换、一步 Undo）；同时**收紧 B2 质量边界**：Q2 禁止数字/统计口径，干扰项禁止绝对化与离题，Q7 引文必须等长且错误项不得也支持同一主张，Q8 题干必须锚定具体语言信号。继续保留上一轮 B2 校验元数据规范化（大小写/空格/斜杠容错，残留差异自动对齐为 warning）。此前**恢复 MCQ 生成速度**：A2/B1/C1 不再因长度触发重试（回到 2 个并行请求）；B2 保留槽位/证据重试，但长度问题最多 1 轮。**MCQ 干扰项长度规则仍生效**：每个干扰项与正确答案**词数差 ≤ 2**，不合规只警告、不阻断。此前已有 **TOEFL 式「Sentence Insertion」板块**（默认关闭，A2–C1，每份 2 题）、**Summary 恰好 5 个空**、**B2 生成不硬失败**。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
+`comprequiz.chao.asia` 现运行纯出题版本 `427bad9d`（source `41d276f`；JS `index-DYNw8tX3.js`），包含 light/dark 主题、自托管 Tailwind（去 CDN）、试卷/打印固定白纸黑字与移动端抽屉；出题能力详见 §4、§6。以下保留此前版本的修复记录：Answer Key 按 `visibleSections` 过滤、Keywords 参考答案、Q&A/Critical 完整答案、答案键随机散布、Sentence Insertion 歧义防护、单题重生与 Undo、B2 质量边界、B2 校验元数据规范化、MCQ 生成速度恢复、干扰项与正确答案词数差 ≤2、TOEFL 式 Sentence Insertion（默认关闭，A2–C1，每份 2 题）、Summary 恰好 5 个空、B2 生成不硬失败。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
 
 **用户纠正：个人工作台必须是独立网站，先只在本地开发；等用户给独立地址后再用 CF 部署。不得再次将工作台发布到本项目。**
 
 **UI 分支 `ui/overhaul`（未上线，仅 worktree + preview）**：已加入 **light / dark 双主题** 与**自托管 Tailwind**。主题只作用于工作台外壳（`[data-theme]` + `.swg-chrome` 作用域），试卷纸张、打印与 HTML/PDF 导出固定为白纸黑字：`.swg-paper-frame` 重新锚定 `color-scheme: light`，`@media print` 强制白底黑字，导出文档不含 `app.css`/主题变量，并有 `components/__tests__/themeIsolation.test.tsx` 守住这三条。应用不再从 `cdn.tailwindcss.com` / cdnjs 取 Tailwind 与 Font Awesome，改为 `npm run build:appcss` 生成 `public/app-tailwind.css` + 内联 SVG 图标（本机网络对两个 CDN 均不可达时，旧版整站无样式）。
+
+**2026-12-24 文档交付（未改产品代码、未部署）**：新增 `SmartWorksheetGenerator_当前版本近况_2026-12-24.html`（当前版本近况、8 类内容、AI 工作流、验证证据与三工具生态），新增 `AI英语教学工作流_创新奖申报梳理_2026-12-24.docx`（以阅读出题 / 词汇组卷 / 学生练习三模块梳理创新奖申报）；`launch-screenshots/PRESENTATION.html` 修正过期口径（3 类 AI 接入、8 类生成内容、278 项测试、0 CDN、纯 Web），并链接到新近况页。复核 `npm test` **278/278**、线上 `427bad9d` / `index-DYNw8tX3.js`、CDN 引用 0。
 
 ## 2. 项目与运行环境
 
@@ -63,7 +65,7 @@
 
 ## 5. Git 状态
 
-- 本地 HEAD `d395761`（light/dark 主题 + 生产上线文档；`main` 与 `ui/overhaul` 已同点同步）。`origin/main` 已同步（`71b6f45..d395761`，2026-11-02）。
+- 本地 HEAD `2a01703`（docs: record the production push）；`main` 领先 `origin/main` 1 个提交，待推送。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
@@ -228,3 +230,5 @@
 | 2026-11-02 | 生产核验：`comprequiz.chao.asia`（no-cache + 随机参数）JS=`assets/index-DYNw8tX3.js`、含 `app-tailwind.css`/`theme-bootstrap.js`、CDN 引用 0 个；Playwright 1440/390 × 亮/暗 + 暗色打印 | ✅ 0 console/page error；暗色试卷与打印均白纸黑字；唯一外部请求是 CF 自带 analytics beacon |
 | 2026-11-02 | 生产上线为用户指令越界（用户确认上线），记录于本条 | 说明：按用户新口径执行，生产部署不再等待 LOGIC-PDF |
 | 2026-11-02 | `docs: ship the theme to production and record the user's go-live rule` 提交（`d395761`：`SKILL.md`、`AGENTS.md`、本文件）并 `git push origin main` | ✅ `71b6f45..d395761`，远程 `main` 已同步；`ui/overhaul` 已快进到同点 |
+| 2026-12-24 | 复核 `npm test`、线上版本与 CDN 引用 | ✅ 278/278；`comprequiz.chao.asia` HTTP 200、JS `assets/index-DYNw8tX3.js`、CDN 引用 0 |
+| 2026-12-24 | 交付 2026.12 近况页 + 创新奖申报梳理；修正 `PRESENTATION.html` 过期口径 | ✅ 文档完成；未改产品代码、未部署 |

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Worksheet Generator — 2026.12 最新近况</title>
+<style>
+  :root{
+    --bg:#f7f9fc; --surface:#ffffff; --surface-2:#f1f4f9; --ink:#111827; --ink-2:#4b5563;
+    --muted:#6b7280; --line:#e5e9f0; --line-strong:#d5dbe5;
+    --brand:#2563eb; --brand-2:#1d4ed8; --brand-soft:rgba(37,99,235,.09); --brand-line:rgba(37,99,235,.3);
+    --dark:#0f172a; --radius:18px; --max:1180px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+    font-family:Inter,"PingFang SC","Microsoft YaHei","Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  .wrap{width:min(var(--max),calc(100% - 48px));margin:0 auto}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:1.1px;text-transform:uppercase}
+  .topbar{background:var(--dark);color:#fafafa;border-bottom:1px solid #1e293b;position:sticky;top:0;z-index:50}
+  .topbar-inner{width:min(var(--max),calc(100% - 48px));margin:0 auto;height:60px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em}
+  .brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#60a5fa,#2563eb);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+  .brand b{color:#93c5fd}
+  .topnav{display:flex;gap:22px;color:#94a3b8;font-size:13px}
+  .topnav a:hover{color:#fff}
+  .version-pill{border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:999px;padding:5px 12px;font-size:12px;white-space:nowrap}
+  .hero{background:var(--surface);border-bottom:1px solid var(--line)}
+  .hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center;padding:70px 0 76px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--brand-2);background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;letter-spacing:.04em;margin-bottom:20px}
+  .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  h1{margin:0;font-size:clamp(40px,6vw,72px);line-height:1.04;letter-spacing:-.05em;font-weight:780}
+  h1 span{color:var(--brand)}
+  .lede{margin:24px 0 0;color:var(--ink-2);font-size:17px;max-width:600px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:700;border:1px solid var(--line-strong);transition:transform .18s ease,border-color .18s ease}
+  .btn:hover{transform:translateY(-2px);border-color:#94a3b8}
+  .btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .btn-primary:hover{background:var(--brand-2);border-color:var(--brand-2)}
+  .btn-ghost{background:var(--surface);color:var(--ink)}
+  .hero-facts{display:flex;flex-wrap:wrap;gap:8px 16px;margin:26px 0 0;padding:0;list-style:none;color:var(--muted);font-size:12.5px}
+  .hero-facts li{display:flex;align-items:center;gap:7px}
+  .hero-facts li::before{content:"·";color:var(--brand);font-weight:900}
+  figure{margin:0}
+  .hero-shot img,.flow-shot img,.spotlight img{border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 52px rgba(15,23,42,.10)}
+  figcaption{margin-top:10px;color:var(--muted);font-size:12px;text-align:center}
+  .stats{padding:26px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .stat{padding:18px 20px;border-right:1px solid var(--line);background:var(--surface)}
+  .stat:last-child{border-right:0}
+  .stat strong{display:block;font-size:30px;line-height:1;letter-spacing:-.04em}
+  .stat span{display:block;margin-top:6px;color:var(--muted);font-size:12px}
+  .section{padding:78px 0}
+  .section-alt{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .section-head{max-width:800px;margin-bottom:36px}
+  .kicker{color:var(--brand-2);font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+  h2{margin:8px 0 0;font-size:clamp(28px,3.2vw,40px);line-height:1.16;letter-spacing:-.035em;font-weight:740}
+  .section-head p{margin:14px 0 0;color:var(--ink-2);font-size:15.5px;max-width:720px}
+  .timeline{list-style:none;margin:0;padding:0;border-left:1px solid var(--line-strong);margin-left:8px}
+  .timeline li{position:relative;padding:0 0 28px 30px}
+  .timeline li:last-child{padding-bottom:0}
+  .timeline li::before{content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--brand)}
+  .timeline time{color:var(--brand-2);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700}
+  .timeline h3{margin:3px 0 4px;font-size:17px;letter-spacing:-.01em}
+  .timeline p{margin:0;color:var(--ink-2);font-size:14.5px;max-width:860px}
+  .tag-new{display:inline-block;margin-left:8px;padding:1px 8px;background:var(--brand);color:#fff;border-radius:999px;font-size:10px;font-weight:800;vertical-align:2px;letter-spacing:.04em}
+  .flow-layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:start}
+  .steps{display:grid;gap:12px}
+  .step{display:grid;grid-template-columns:42px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .step-num{color:var(--brand);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:800;padding-top:2px}
+  .step h3{margin:0 0 4px;font-size:15px}
+  .step p{margin:0;color:var(--ink-2);font-size:13.5px}
+  .type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .type{display:grid;grid-template-columns:36px 1fr;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+  .type .idx{color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;padding-top:3px}
+  .type h3{margin:0;font-size:15px}
+  .type p{margin:4px 0 0;color:var(--ink-2);font-size:13px;line-height:1.55}
+  .badge{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;background:var(--brand-soft);color:var(--brand-2);font-size:9px;font-weight:800;vertical-align:2px}
+  .control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .control{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .control .num{color:var(--brand);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:800}
+  .control h3{margin:8px 0 8px;font-size:17px}
+  .control p{margin:0;color:var(--ink-2);font-size:14px}
+  .control ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px;color:var(--ink-2);font-size:13px}
+  .control li{display:flex;gap:8px}
+  .control li::before{content:"✓";color:var(--brand);font-weight:900}
+  .reliability-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px}
+  .reliability{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .reliability h3{margin:0 0 7px;font-size:16px}
+  .reliability p{margin:0;color:var(--ink-2);font-size:13.5px}
+  .reliability .mono{color:var(--brand-2)}
+  .proof{margin-top:24px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+  .proof-row{display:grid;grid-template-columns:1.05fr .95fr 2.2fr;gap:18px;padding:14px 18px;border-bottom:1px solid var(--line);align-items:baseline}
+  .proof-row:last-child{border-bottom:0}
+  .proof-row.head{background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .proof-row .name{font-weight:700}
+  .proof-row .status{color:var(--brand-2);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+  .proof-row .evidence{color:var(--ink-2);font-size:12.5px}
+  .spotlight{display:grid;grid-template-columns:1fr .95fr;gap:44px;align-items:center}
+  .spotlight h2{margin-top:0}
+  .spotlight p{color:var(--ink-2);font-size:15.5px}
+  .spotlight ul{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+  .spotlight li{display:flex;gap:10px;color:var(--ink-2);font-size:14px}
+  .spotlight li::before{content:"→";color:var(--brand);font-weight:800}
+  .eco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+  .eco-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column}
+  .eco-card.current{border-color:var(--brand-line);background:linear-gradient(180deg,rgba(37,99,235,.06),var(--surface) 42%)}
+  .eco-tag{align-self:flex-start;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.04em}
+  .eco-card.current .eco-tag{background:var(--brand-soft);color:var(--brand-2)}
+  .eco-card h3{margin:14px 0 4px;font-size:18px;letter-spacing:-.01em}
+  .eco-card .domain{color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px}
+  .eco-card p{margin:12px 0 0;color:var(--ink-2);font-size:13.5px;flex:1}
+  .eco-card .go{margin-top:16px;color:var(--brand-2);font-size:12.5px;font-weight:700}
+  .loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:30px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink-2);font-size:12.5px}
+  .loop b{color:var(--ink)}
+  .loop .arrow{color:var(--brand);font-weight:900}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+  .metric{background:var(--dark);color:#fafafa;border-radius:14px;padding:18px}
+  .metric strong{display:block;font-size:26px;line-height:1.05;letter-spacing:-.04em;color:#93c5fd}
+  .metric span{display:block;margin-top:5px;color:#94a3b8;font-size:11.5px}
+  .metrics-note{margin:12px 0 0;color:var(--muted);font-size:11.5px}
+  .access-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+  .access{display:block;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:border-color .18s ease,transform .18s ease}
+  .access:hover{border-color:var(--brand-line);transform:translateY(-2px)}
+  .access strong{display:block;font-size:14px}
+  .access span{display:block;margin-top:4px;color:var(--muted);font-size:11.5px;word-break:break-all}
+  footer{background:var(--dark);color:#94a3b8;padding:34px 0;font-size:12px}
+  .footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .footer-inner b{color:#fafafa;font-weight:600}
+  @media (max-width:1020px){
+    .topnav{display:none}
+    .hero-grid,.flow-layout,.spotlight{grid-template-columns:1fr;gap:34px}
+    .hero-grid{padding:52px 0 58px}
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(2){border-right:0}
+    .stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--line)}
+    .type-grid{grid-template-columns:repeat(2,1fr)}
+    .control-grid,.eco-grid,.access-grid{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .reliability-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{width:calc(100% - 32px)}
+    .topbar-inner{width:calc(100% - 32px)}
+    .version-pill{display:none}
+    .type-grid{grid-template-columns:1fr}
+    .section{padding:56px 0}
+    .hero-grid{padding:40px 0 46px}
+    .proof-row{grid-template-columns:1fr;gap:4px}
+    .proof-row.head{display:none}
+    .metrics{grid-template-columns:1fr 1fr}
+    .stat strong{font-size:26px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="Smart Worksheet Generator">
+      <span class="brand-mark">S</span>
+      <span>Smart Worksheet <b>Generator</b></span>
+    </a>
+    <nav class="topnav" aria-label="页面导航">
+      <a href="#status">最新近况</a>
+      <a href="#workflow">出题工作流</a>
+      <a href="#sections">题型板块</a>
+      <a href="#reliability">验证与证据</a>
+      <a href="#ecosystem">AI 工作流</a>
+    </nav>
+    <span class="version-pill">2026.12 · 427bad9d</span>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">2026.12 · 最新近况</div>
+        <h1>粘贴文章，<br><span>出一套卷。</span></h1>
+        <p class="lede">
+          Smart Worksheet Generator 把“读文章—出题—校验—排版—答案—导出”收进同一条工作流：
+          8 类生成内容、A2–C1 四档难度、自动校验与单题重生、打印/PDF/交互三用。
+          老师把时间留给教学判断，而不是逐题编写与反复排版。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener">打开在线版</a>
+          <a class="btn btn-ghost" href="#workflow">看它怎么工作</a>
+        </div>
+        <ul class="hero-facts">
+          <li>React 19 + Vite</li>
+          <li>纯 Web · 无外部 CDN</li>
+          <li>DeepSeek V4 / Kimi / 自定义</li>
+          <li>API Key 与项目本地保存</li>
+        </ul>
+      </div>
+      <figure class="hero-shot">
+        <img src="launch-screenshots/current/home-light-live.png" alt="Smart Worksheet Generator 当前输入页：文章、难度、生成板块与本地项目列表">
+        <figcaption>当前输入页：文章、难度、生成板块与本地题库/项目</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="核心数字">
+    <div class="wrap stat-grid">
+      <div class="stat"><strong>8</strong><span>类生成内容，按需勾选</span></div>
+      <div class="stat"><strong>4</strong><span>档难度：A2 / B1 / B2 / C1</span></div>
+      <div class="stat"><strong>278</strong><span>项自动化测试，全部通过</span></div>
+      <div class="stat"><strong>0</strong><span>外部 CDN 依赖</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="status">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">What's new</div>
+        <h2>最新近况：从“能生成”到“能直接发”</h2>
+        <p>过去半年，重点不在继续堆功能，而是把生成结果变成老师敢直接印、学生能直接做的卷子：答案完整、题型边界可靠、单题可改、纸面与导出稳定。</p>
+      </div>
+
+      <ol class="timeline">
+        <li>
+          <time>2026.11</time>
+          <h3>双主题与自托管样式 <span class="tag-new">NEW</span></h3>
+          <p>新增 Light / Dark 工作台主题，Tailwind 与图标改为自托管、去掉 CDN；试卷、打印与导出固定白纸黑字，移动端改为可关闭抽屉。生产部署 427bad9d。</p>
+        </li>
+        <li>
+          <time>2026.10</time>
+          <h3>答案键补全：每个板块都有可直接用的参考答案</h3>
+          <p>Keywords 增加 3–5 句 Model Paragraph；Q&amp;A 与 Critical Thinking 改为完整模型答案；Answer Key 只显示已生成板块，不再出现空白标签。</p>
+        </li>
+        <li>
+          <time>2026.10</time>
+          <h3>单题重生、B2 质量边界与答案随机化</h3>
+          <p>编辑视图每题可 ↻ 重生（最多 3 次质量重试、一步 Undo）；B2 收紧数字题、绝对化干扰项、等长引文与语言信号；整卷答案随机散布并保持 A/B/C/D 平衡。</p>
+        </li>
+        <li>
+          <time>2026.10</time>
+          <h3>Sentence Expansion 分级与分连接词答案</h3>
+          <p>四档难度各有词数带与逻辑功能菜单；每题返回连续从句证明；模型答案按 connector 分条呈现；题型内不再用白名单硬卡。</p>
+        </li>
+        <li>
+          <time>2026.09</time>
+          <h3>Sentence Insertion 上线与稳定性兜底</h3>
+          <p>TOEFL 式句子插入（可选 2 题，A2–C1）；Summary 机械保证恰好 5 空；证据地图/Summary/MC 重试用尽后返回 best-effort，不再整份失败。</p>
+        </li>
+        <li>
+          <time>2026.06</time>
+          <h3>首版全链路</h3>
+          <p>Summary、逻辑选择、语法拆解、写作工坊、答案键与打印/PDF/HTML 导出跑通；此后累计 104 次提交，持续打磨。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="workflow">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Workflow</div>
+        <h2>一条工作流，四步出卷</h2>
+        <p>不是“让 AI 写一大段”，而是把老师原本要做的配置、审校、排版、答案页串起来。每一步都保留人工可控的入口。</p>
+      </div>
+      <div class="flow-layout">
+        <div class="steps">
+          <div class="step"><div class="step-num">01</div><div><h3>粘贴文章，选难度</h3><p>输入原文并选择 A2–C1；保存过的文章会进入本地文章库，同一篇可反复出题。</p></div></div>
+          <div class="step"><div class="step-num">02</div><div><h3>勾选板块，一键生成</h3><p>Summary / 逻辑选择 / 句子插入 / 语法拆解 / 写作工坊；B2 使用固定十题蓝图与证据地图。</p></div></div>
+          <div class="step"><div class="step-num">03</div><div><h3>自动校验，定点重写</h3><p>分板块规则校验、自动重试与改写；单题 ↻ 重生、直接编辑、一步撤销；校验结果按板块过滤。</p></div></div>
+          <div class="step"><div class="step-num">04</div><div><h3>预览、导出、直接用</h3><p>编辑 / 打印标准 / 打印紧凑 / 交互四种视图；打印、PDF、自包含 HTML 三种输出。</p></div></div>
+        </div>
+        <figure class="flow-shot">
+          <img src="launch-screenshots/current/editor-light.png" alt="Smart Worksheet Generator 编辑视图：试卷预览、板块勾选与每题重生成按钮">
+          <figcaption>当前编辑视图：左侧板块控制，右侧试卷与每题 Regenerate</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sections">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Sections</div>
+        <h2>8 类生成内容 + 完整答案键</h2>
+        <p>从信息提取到篇章写作，每一类都按自己的规则与版式渲染，而不是把题目塞进同一个文本框。</p>
+      </div>
+      <div class="type-grid">
+        <article class="type"><div class="idx">01</div><div><h3>Summary Completion</h3><p>摘要填空，机械保证恰好 5 空；答案可按级别选择原文原词或转述。</p></div></article>
+        <article class="type"><div class="idx">02</div><div><h3>Logical Analysis</h3><p>10 道阅读理解选择；按 A2/B1/B2/C1 蓝图分配题型、认知层级与范围。</p></div></article>
+        <article class="type"><div class="idx">03</div><div><h3>Sentence Insertion <span class="badge">可选</span></h3><p>2 道 TOEFL 式插入题；禁止裸回指在 [1]、结论句放 [4] 等歧义写法。</p></div></article>
+        <article class="type"><div class="idx">04</div><div><h3>Syntax Deconstruction</h3><p>2 个长难句拆解；检查原文连续性与结构标注。</p></div></article>
+        <article class="type"><div class="idx">05</div><div><h3>Sentence Expansion</h3><p>4 道句子扩展；A2–C1 分档词数、逻辑功能菜单、逐 connector 续写证明。</p></div></article>
+        <article class="type"><div class="idx">06</div><div><h3>Keyword Paragraph</h3><p>5 个关键词 + 3–5 句 Model Paragraph，必须自然使用全部关键词。</p></div></article>
+        <article class="type"><div class="idx">07</div><div><h3>Q&amp;A Chain</h3><p>4 个问题 + 4 条完整模型答案（2–3 句 / 25–60 词）。</p></div></article>
+        <article class="type"><div class="idx">08</div><div><h3>Critical Thinking</h3><p>1 个评价/分析型写作提示 + 3–5 句完整参考答案。</p></div></article>
+        <article class="type"><div class="idx">09</div><div><h3>Answer Key</h3><p>仅显示已生成板块；含选择题解析、填空答案、语法拆解范例与完整写作答案。</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="control">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Teacher in control</div>
+        <h2>老师掌控的三件事</h2>
+        <p>AI 负责把初稿做出来，老师负责决定“这张卷子到底怎么考”。配置、题目、答案，都留有人工入口。</p>
+      </div>
+      <div class="control-grid">
+        <div class="control">
+          <div class="num">01</div>
+          <h3>考哪些、考多难</h3>
+          <p>板块独立开关，难度四档可选；Summary、MC、插入、语法、写作可只生成需要的部分。</p>
+          <ul><li>默认只查已勾选板块的错误</li><li>写作 4 个子模块独立控制</li><li>B2 固定十题蓝图</li></ul>
+        </div>
+        <div class="control">
+          <div class="num">02</div>
+          <h3>题目能不能用</h3>
+          <p>生成后先校验，再让老师审校。标红题可逐题 ↻ 重生或直接编辑。</p>
+          <ul><li>单题重生最多 3 次质量重试</li><li>失败不动原题，一步 Undo</li><li>干扰项词数差 ≤2、答案位置随机</li></ul>
+        </div>
+        <div class="control">
+          <div class="num">03</div>
+          <h3>怎么发出去</h3>
+          <p>同一份内容适配纸质、PDF 与在线答题；交互模式的选择题点击即判、填空自动比对。</p>
+          <ul><li>打印标准 / 打印紧凑</li><li>自包含 HTML 离线可用</li><li>项目/文章 JSON 导入导出</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="reliability">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Reliability</div>
+        <h2>把 AI 出题做成“可交付”的试卷</h2>
+        <p>生成快不等于能交。真正决定老师敢不敢用的，是校验、锁定、审校和导出这一整套护栏。</p>
+      </div>
+      <div class="reliability-grid">
+        <article class="reliability"><div class="mono">Validation</div><h3>规则校验，而不是只看生成文本</h3><p>Summary 5 空、MC 蓝图与干扰项词数、插入题歧义、B2 质量边界、答案键完整性、verbatim 原文匹配，都有确定性检查。</p></article>
+        <article class="reliability"><div class="mono">Human in the loop</div><h3>老师始终是最后一道编辑</h3><p>每题可手改、可重生成；失败不动原题；校验问题集中在面板中，按板块过滤。</p></article>
+        <article class="reliability"><div class="mono">Local first</div><h3>数据留在本地</h3><p>API Key 存在本机 localStorage；项目与文章存于浏览器；导出 HTML 自包含，不依赖 CDN。</p></article>
+        <article class="reliability"><div class="mono">Paper safety</div><h3>主题不串到纸面</h3><p>暗色主题只作用于工作台外壳；试卷、打印与导出固定白纸黑字，并有 10 条主题隔离测试守住。</p></article>
+      </div>
+
+      <div class="proof">
+        <div class="proof-row head"><div>项目</div><div>当前状态</div><div>可验证证据</div></div>
+        <div class="proof-row"><div class="name">线上版本</div><div class="status">427bad9d</div><div class="evidence">comprequiz.chao.asia HTTP 200；JS index-DYNw8tX3.js；CDN 引用 0（2026-12-24 复核）。</div></div>
+        <div class="proof-row"><div class="name">自动化测试</div><div class="status">278 / 278</div><div class="evidence">27 个测试文件全部通过（2026-12-24 复核）。</div></div>
+        <div class="proof-row"><div class="name">主题与导出</div><div class="status">已隔离</div><div class="evidence">10 条主题隔离测试；1440/390 × 亮/暗、抽屉、暗色打印均通过，0 console/page error（2026-11-02）。</div></div>
+        <div class="proof-row"><div class="name">工程轨迹</div><div class="status">104 commits</div><div class="evidence">2026-06-05 首版 → 2026-11-02；分板块校验器 + 27 个测试文件。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="ecosystem">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">AI teaching workflow</div>
+        <h2>它是“AI 英语教学工作流”的一环</h2>
+        <p>读和词是英语教学的两条主线。同一套 AI 工作流把词汇组卷、阅读出题与学生端练习接起来：从“老师把题出出来”，走到“学生到底掌握没有”。</p>
+      </div>
+      <div class="eco-grid">
+        <article class="eco-card">
+          <span class="eco-tag">词汇组卷</span>
+          <h3>VocabForge AI</h3>
+          <span class="domain">vocabforge-ai.chao.asia</span>
+          <p>输入词表，生成 10 种题型、1–3 套平行卷；逐题审校，一键导出学生版/教师版 PDF。</p>
+          <a class="go" href="https://vocabforge-ai.chao.asia/" target="_blank" rel="noopener">打开 VocabForge →</a>
+        </article>
+        <article class="eco-card current">
+          <span class="eco-tag">本页主角 · 阅读出题</span>
+          <h3>Smart Worksheet Generator</h3>
+          <span class="domain">comprequiz.chao.asia</span>
+          <p>输入一篇文章，生成 8 类阅读练习与完整答案；A2–C1，支持单题重生、编辑与 HTML/PDF 导出。</p>
+          <a class="go" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener">打开阅读出题 →</a>
+        </article>
+        <article class="eco-card">
+          <span class="eco-tag">学生端 · 个性化练习</span>
+          <h3>VocabQuiz</h3>
+          <span class="domain">vocab.chao.asia</span>
+          <p>多题型练习、三条件掌握、错题与间隔复习；教师端有班级掌握矩阵、学生档案与在线考试。</p>
+          <a class="go" href="https://vocab.chao.asia/" target="_blank" rel="noopener">查看 VocabQuiz →</a>
+        </article>
+      </div>
+
+      <div class="loop" aria-label="AI 英语教学工作流">
+        <b>输入语篇 / 词表</b><span class="arrow">→</span>
+        <b>AI 生成分层练习</b><span class="arrow">→</span>
+        <b>老师审校 / 导出</b><span class="arrow">→</span>
+        <b>学生练习 / 自动判分</b><span class="arrow">→</span>
+        <b>掌握度与错题反馈</b><span class="arrow">→</span>
+        <b>下一轮针对性教学</b>
+      </div>
+
+      <div class="metrics" aria-label="VocabQuiz 平台运行数据">
+        <div class="metric"><strong>636</strong><span>学生账号</span></div>
+        <div class="metric"><strong>32,206</strong><span>学习场次</span></div>
+        <div class="metric"><strong>608,177</strong><span>答题记录</span></div>
+        <div class="metric"><strong>21</strong><span>教师账号</span></div>
+      </div>
+      <p class="metrics-note">VocabQuiz 生产库统计，截至 2026-12-24：519 人学过、近 30 天活跃 365 人；34 个班级。VocabForge 见其 2026.12 近况页。</p>
+
+      <div class="access-grid" aria-label="访问地址">
+        <a class="access" href="https://vocabforge-ai.chao.asia/" target="_blank" rel="noopener"><strong>VocabForge AI</strong><span>vocabforge-ai.chao.asia</span></a>
+        <a class="access" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener"><strong>阅读出题</strong><span>comprequiz.chao.asia</span></a>
+        <a class="access" href="https://vocab.chao.asia/" target="_blank" rel="noopener"><strong>VocabQuiz</strong><span>vocab.chao.asia</span></a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div><b>Smart Worksheet Generator</b> · 2026.12 最新近况</div>
+    <div>Last updated 2026-12-24 · 数据来自项目仓库、测试复核与线上核验；本页为版本与能力近况，不含使用量统计（本地存储，无服务端埋点）</div>
+  </div>
+</footer>
+
+</body>
+</html>
