@@ -65,7 +65,7 @@
 
 ## 5. Git 状态
 
-- 本地 HEAD 为 `docs: clarify the status page data note`（在 `f67b7f8` 之上）；`origin/main` 已同步到 `f67b7f8`，本地领先 1 个提交（`git push` 失败：GitHub:443 不可达，待网络恢复补推）。
+- 2026-12-24 文档提交 `dcf132f`（SWG 单项目收敛）及此前的 `37f9024` 已推送，`main` 与 `origin/main` 同步（最新 HEAD 以 `git log` 为准）。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
@@ -235,3 +235,4 @@
 | 2026-12-24 | `docs: add Dec 2026 worksheet status page and award workflow draft` 提交（`19a3127`）并 `git push origin main` | ✅ `d395761..19a3127`，远程 `main` 已同步 |
 | 2026-12-24 | 修正近况页页脚数据口径（SWG 本地存储、VocabQuiz 数据来自生产库）并本地提交；`git push` | ⚠️ 本地已提交；GitHub:443 不可达，远程待推送 |
 | 2026-12-24 | 按用户口径收敛为 SWG 单项目：重写创新奖申报稿（参考模联创新奖稿的结构与简洁度）、近况页移除其他项目、删除三项目混合稿 | ✅ 新稿 4 页；近况页 1440/390 无破图、无 console error；未改产品代码、未部署 |
+| 2026-12-24 | `docs: focus the worksheet award application on SWG only` 提交（`dcf132f`）并 `git push origin main` | ✅ `f67b7f8..dcf132f`，远程 `main` 已同步 |
