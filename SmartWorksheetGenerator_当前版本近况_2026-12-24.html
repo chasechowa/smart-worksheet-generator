@@ -172,7 +172,7 @@
       <a href="#workflow">出题工作流</a>
       <a href="#sections">题型板块</a>
       <a href="#reliability">验证与证据</a>
-      <a href="#ecosystem">AI 工作流</a>
+      <a href="#versions">版本演进</a>
     </nav>
     <span class="version-pill">2026.12 · 427bad9d</span>
   </div>
@@ -357,58 +357,45 @@
     </div>
   </section>
 
-  <section class="section section-alt" id="ecosystem">
+  <section class="section section-alt" id="versions">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">AI teaching workflow</div>
-        <h2>它是“AI 英语教学工作流”的一环</h2>
-        <p>读和词是英语教学的两条主线。同一套 AI 工作流把词汇组卷、阅读出题与学生端练习接起来：从“老师把题出出来”，走到“学生到底掌握没有”。</p>
+        <div class="kicker">Versions</div>
+        <h2>版本演进</h2>
+        <p>从首版出卷到可交付的试卷，每一次迭代都围绕“老师敢不敢直接印”。</p>
       </div>
       <div class="eco-grid">
         <article class="eco-card">
-          <span class="eco-tag">词汇组卷</span>
-          <h3>VocabForge AI</h3>
-          <span class="domain">vocabforge-ai.chao.asia</span>
-          <p>输入词表，生成 10 种题型、1–3 套平行卷；逐题审校，一键导出学生版/教师版 PDF。</p>
-          <a class="go" href="https://vocabforge-ai.chao.asia/" target="_blank" rel="noopener">打开 VocabForge →</a>
-        </article>
-        <article class="eco-card current">
-          <span class="eco-tag">本页主角 · 阅读出题</span>
-          <h3>Smart Worksheet Generator</h3>
-          <span class="domain">comprequiz.chao.asia</span>
-          <p>输入一篇文章，生成 8 类阅读练习与完整答案；A2–C1，支持单题重生、编辑与 HTML/PDF 导出。</p>
-          <a class="go" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener">打开阅读出题 →</a>
+          <span class="eco-tag">V1 · 2026.06</span>
+          <h3>核心出卷</h3>
+          <p>Summary、逻辑选择、语法拆解、写作工坊与答案键；打印、PDF、HTML 三类输出；A2–C1 四档难度。</p>
         </article>
         <article class="eco-card">
-          <span class="eco-tag">学生端 · 个性化练习</span>
-          <h3>VocabQuiz</h3>
-          <span class="domain">vocab.chao.asia</span>
-          <p>多题型练习、三条件掌握、错题与间隔复习；教师端有班级掌握矩阵、学生档案与在线考试。</p>
-          <a class="go" href="https://vocab.chao.asia/" target="_blank" rel="noopener">查看 VocabQuiz →</a>
+          <span class="eco-tag">V2 · 2026.09</span>
+          <h3>结构校验</h3>
+          <p>Sentence Insertion 上线（可选 2 题）；Summary 恰好 5 空保证；生成失败返回最佳结果，不再整份丢弃。</p>
+        </article>
+        <article class="eco-card">
+          <span class="eco-tag">V3 · 2026.10</span>
+          <h3>质量与可控</h3>
+          <p>单题重生与一步撤销；B2 质量边界；答案随机分布；干扰项与正确项词数差 ≤2；答案键补全。</p>
+        </article>
+        <article class="eco-card current">
+          <span class="eco-tag">V4 · 2026.11</span>
+          <h3>可交付体验</h3>
+          <p>亮/暗主题；自托管 Tailwind（去 CDN）；移动端抽屉；试卷、打印与导出固定白纸黑字。</p>
         </article>
       </div>
 
-      <div class="loop" aria-label="AI 英语教学工作流">
-        <b>输入语篇 / 词表</b><span class="arrow">→</span>
-        <b>AI 生成分层练习</b><span class="arrow">→</span>
-        <b>老师审校 / 导出</b><span class="arrow">→</span>
-        <b>学生练习 / 自动判分</b><span class="arrow">→</span>
-        <b>掌握度与错题反馈</b><span class="arrow">→</span>
-        <b>下一轮针对性教学</b>
+      <div class="loop" aria-label="开始使用">
+        <b>打开 comprequiz.chao.asia</b><span class="arrow">→</span>
+        <b>配置 AI Key</b><span class="arrow">→</span>
+        <b>粘贴文章、选难度与板块</b><span class="arrow">→</span>
+        <b>生成、审校、导出</b>
       </div>
 
-      <div class="metrics" aria-label="VocabQuiz 平台运行数据">
-        <div class="metric"><strong>636</strong><span>学生账号</span></div>
-        <div class="metric"><strong>32,206</strong><span>学习场次</span></div>
-        <div class="metric"><strong>608,177</strong><span>答题记录</span></div>
-        <div class="metric"><strong>21</strong><span>教师账号</span></div>
-      </div>
-      <p class="metrics-note">VocabQuiz 生产库统计，截至 2026-12-24：519 人学过、近 30 天活跃 365 人；34 个班级。VocabForge 见其 2026.12 近况页。</p>
-
-      <div class="access-grid" aria-label="访问地址">
-        <a class="access" href="https://vocabforge-ai.chao.asia/" target="_blank" rel="noopener"><strong>VocabForge AI</strong><span>vocabforge-ai.chao.asia</span></a>
-        <a class="access" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener"><strong>阅读出题</strong><span>comprequiz.chao.asia</span></a>
-        <a class="access" href="https://vocab.chao.asia/" target="_blank" rel="noopener"><strong>VocabQuiz</strong><span>vocab.chao.asia</span></a>
+      <div class="access-grid" style="grid-template-columns:1fr" aria-label="访问地址">
+        <a class="access" href="https://comprequiz.chao.asia/" target="_blank" rel="noopener"><strong>Smart Worksheet Generator</strong><span>comprequiz.chao.asia · 纯 Web，打开即可使用</span></a>
       </div>
     </div>
   </section>
@@ -418,7 +405,7 @@
 <footer>
   <div class="wrap footer-inner">
     <div><b>Smart Worksheet Generator</b> · 2026.12 最新近况</div>
-    <div>Last updated 2026-12-24 · 数据来自项目仓库、测试复核与线上核验；Smart Worksheet Generator 为本地存储、无服务端埋点，VocabQuiz 数据来自其生产库统计（2026-12-24）</div>
+    <div>Last updated 2026-12-24 · 数据来自项目仓库、测试复核与线上核验；本页只介绍 Smart Worksheet Generator，项目与配置存于浏览器本地，无服务端埋点</div>
   </div>
 </footer>
 

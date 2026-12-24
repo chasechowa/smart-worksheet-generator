@@ -25,7 +25,7 @@
 
 **UI 分支 `ui/overhaul`（未上线，仅 worktree + preview）**：已加入 **light / dark 双主题** 与**自托管 Tailwind**。主题只作用于工作台外壳（`[data-theme]` + `.swg-chrome` 作用域），试卷纸张、打印与 HTML/PDF 导出固定为白纸黑字：`.swg-paper-frame` 重新锚定 `color-scheme: light`，`@media print` 强制白底黑字，导出文档不含 `app.css`/主题变量，并有 `components/__tests__/themeIsolation.test.tsx` 守住这三条。应用不再从 `cdn.tailwindcss.com` / cdnjs 取 Tailwind 与 Font Awesome，改为 `npm run build:appcss` 生成 `public/app-tailwind.css` + 内联 SVG 图标（本机网络对两个 CDN 均不可达时，旧版整站无样式）。
 
-**2026-12-24 文档交付（未改产品代码、未部署）**：新增 `SmartWorksheetGenerator_当前版本近况_2026-12-24.html`（当前版本近况、8 类内容、AI 工作流、验证证据与三工具生态），新增 `AI英语教学工作流_创新奖申报梳理_2026-12-24.docx`（以阅读出题 / 词汇组卷 / 学生练习三模块梳理创新奖申报）；`launch-screenshots/PRESENTATION.html` 修正过期口径（3 类 AI 接入、8 类生成内容、278 项测试、0 CDN、纯 Web），并链接到新近况页。复核 `npm test` **278/278**、线上 `427bad9d` / `index-DYNw8tX3.js`、CDN 引用 0。
+**2026-12-24 文档交付（未改产品代码、未部署）**：新增 `SmartWorksheetGenerator_当前版本近况_2026-12-24.html`（SWG 单项目的版本近况、8 类内容、AI 工作流、验证证据与版本演进；其他项目内容已移除），新增 `SmartWorksheetGenerator_创新奖申报_2026-12-24.docx`（参考模联创新奖稿的结构与简洁度，按“项目概况—实施与功能创新—实际改变与影响力—结语—附件”撰写，仅写 SWG）；三项目混合稿 `AI英语教学工作流_创新奖申报梳理_2026-12-24.docx` 与 `build_award_doc.py` 已删除。`launch-screenshots/PRESENTATION.html` 修正过期口径（3 类 AI 接入、8 类生成内容、278 项测试、0 CDN、纯 Web），并链接到新近况页。复核 `npm test` **278/278**、线上 `427bad9d` / `index-DYNw8tX3.js`、CDN 引用 0。
 
 ## 2. 项目与运行环境
 
@@ -234,3 +234,4 @@
 | 2026-12-24 | 交付 2026.12 近况页 + 创新奖申报梳理；修正 `PRESENTATION.html` 过期口径 | ✅ 文档完成；未改产品代码、未部署 |
 | 2026-12-24 | `docs: add Dec 2026 worksheet status page and award workflow draft` 提交（`19a3127`）并 `git push origin main` | ✅ `d395761..19a3127`，远程 `main` 已同步 |
 | 2026-12-24 | 修正近况页页脚数据口径（SWG 本地存储、VocabQuiz 数据来自生产库）并本地提交；`git push` | ⚠️ 本地已提交；GitHub:443 不可达，远程待推送 |
+| 2026-12-24 | 按用户口径收敛为 SWG 单项目：重写创新奖申报稿（参考模联创新奖稿的结构与简洁度）、近况页移除其他项目、删除三项目混合稿 | ✅ 新稿 4 页；近况页 1440/390 无破图、无 console error；未改产品代码、未部署 |
