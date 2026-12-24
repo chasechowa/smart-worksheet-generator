@@ -65,7 +65,7 @@
 
 ## 5. Git 状态
 
-- 本地 HEAD `19a3127`（docs: add Dec 2026 worksheet status page and award workflow draft）；`origin/main` 已同步（`d395761..19a3127`，2026-12-24）。
+- 本地 HEAD 为 `docs: clarify the status page data note`（在 `f67b7f8` 之上）；`origin/main` 已同步到 `f67b7f8`，本地领先 1 个提交（`git push` 失败：GitHub:443 不可达，待网络恢复补推）。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
 - `.claude/` 未跟踪，绝不可暂存或输出其凭据内容。
@@ -233,3 +233,4 @@
 | 2026-12-24 | 复核 `npm test`、线上版本与 CDN 引用 | ✅ 278/278；`comprequiz.chao.asia` HTTP 200、JS `assets/index-DYNw8tX3.js`、CDN 引用 0 |
 | 2026-12-24 | 交付 2026.12 近况页 + 创新奖申报梳理；修正 `PRESENTATION.html` 过期口径 | ✅ 文档完成；未改产品代码、未部署 |
 | 2026-12-24 | `docs: add Dec 2026 worksheet status page and award workflow draft` 提交（`19a3127`）并 `git push origin main` | ✅ `d395761..19a3127`，远程 `main` 已同步 |
+| 2026-12-24 | 修正近况页页脚数据口径（SWG 本地存储、VocabQuiz 数据来自生产库）并本地提交；`git push` | ⚠️ 本地已提交；GitHub:443 不可达，远程待推送 |
