@@ -1,8 +1,28 @@
+import { isProse, proseKey } from '../services/proseSummary';
 import React, { useRef, useEffect, useMemo } from 'react';
 import type { WorksheetData, AppSettings } from '../types';
 import { splitInsertionParagraph } from '../validators/sentenceInsertionValidator';
 
 type ViewMode = 'editor' | 'print-std' | 'print-compact' | 'interactive' | 'pdf';
+
+function selectProse(opt: HTMLElement) {
+  const parent = opt.closest<HTMLElement>('.mcq-container');
+  if (!parent) return;
+  if (parent.dataset.prose) {
+    if (parent.querySelectorAll<HTMLElement>('[aria-pressed=true]').length === 3 && opt.getAttribute('aria-pressed') !== 'true') return;
+    opt.setAttribute('aria-pressed', String(opt.getAttribute('aria-pressed') !== 'true'));
+    const picked = Array.from(parent.querySelectorAll<HTMLElement>('[aria-pressed=true]'));
+    const hits = picked.filter(el => el.dataset.correct === 'true').length;
+    parent.querySelectorAll<HTMLElement>('.mcq-option').forEach(el => {
+      el.style.outline = picked.includes(el) ? '2px solid #64748b' : '';
+      el.classList.remove('selected-correct','selected-wrong');
+      if (picked.length === 3 && picked.includes(el)) el.classList.add(el.dataset.correct === 'true' ? 'selected-correct' : 'selected-wrong');
+    });
+    parent.querySelector('output')!.textContent = picked.length < 3 ? picked.length + '/3 selected' : Math.max(0,hits-1) + '/2 points';
+    return;
+  }
+
+}
 
 const INTERACTIVE_SCRIPT = `
   document.addEventListener('DOMContentLoaded', () => {
@@ -10,6 +30,7 @@ const INTERACTIVE_SCRIPT = `
       opt.addEventListener('click', () => {
         const isCorrect = opt.dataset.correct === 'true';
         const parent = opt.closest('.mcq-container');
+        if (parent.dataset.prose) return (${selectProse.toString()})(opt);
         parent.querySelectorAll('.mcq-option').forEach(s => {
           s.classList.remove('selected-correct', 'selected-wrong');
         });
@@ -17,6 +38,9 @@ const INTERACTIVE_SCRIPT = `
         else opt.classList.add('selected-wrong');
       });
     });
+    document.querySelectorAll('[data-prose] .mcq-option').forEach(el => el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+    }));
     document.querySelectorAll('.check-input').forEach(input => {
       input.addEventListener('input', () => { checkInput(input); });
       input.addEventListener('blur', () => { checkInput(input); });
@@ -185,7 +209,9 @@ const WorksheetPaper: React.FC<{
 
   const renderSection = (sectionId: string) => {
     const renderInstruction = (id: string) => {
-      const instruction = SECTION_INSTRUCTIONS[id];
+      const instruction = id === 'mc' && data.multipleChoice.some(isProse)
+        ? 'Choose one answer for questions 1–9. For question 10, choose THREE statements.'
+        : SECTION_INSTRUCTIONS[id];
       if (!instruction) return null;
       return (
         <div className="section-instruction">
@@ -258,9 +284,10 @@ const WorksheetPaper: React.FC<{
             {renderInstruction('mc')}
             <div className={isCompact ? 'space-y-3' : 'space-y-6'}>
               {(data.multipleChoice || []).map((q, i) => (
-                <div key={q.id} className="avoid-break mcq-container">
+                <div key={q.id} data-prose={isProse(q) ? 'true' : undefined} className="avoid-break mcq-container">
+                  {isProse(q) && <div className="mb-2"><strong>Prose Summary · 2 points</strong> — Choose THREE main ideas. Leave out minor details and inaccurate statements.</div>}
                   <div className="flex gap-3 mb-1 items-start">
-                    <span className="font-black bg-black text-white px-2 py-0.5 text-xs h-fit mt-1 rounded-sm">{i + 1}</span>
+                    <span className="font-black bg-black text-white px-2 py-0.5 text-xs h-fit mt-1 rounded-sm">{q.id.match(/^q(\d+)$/i)?.[1] || i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <PrintableField 
                         value={q.question}
@@ -290,16 +317,21 @@ const WorksheetPaper: React.FC<{
                   <div className={`grid grid-cols-1 ${viewMode === 'editor' ? '' : 'md:grid-cols-2'} ml-10 ${isCompact ? 'gap-x-4 gap-y-0' : 'gap-x-8 gap-y-1'}`}>
                     {q.options.map((opt, oIdx) => {
                        const letter = String.fromCharCode(65 + oIdx);
-                       const isCorrect = letter === data.keys.mc[q.id];
+                       const isCorrect = isProse(q) ? proseKey(data.keys.mc[q.id]).includes(letter) : letter === data.keys.mc[q.id];
                        return (
                         <div 
                           key={oIdx} 
                           className={`flex gap-2 items-start ${isInteractive ? 'mcq-option interactive-opt p-1 rounded' : ''}`}
+                          {...(isInteractive && isProse(q) ? {role:'button',tabIndex:0,'aria-pressed':false,
+                            onClick:(event: React.MouseEvent<HTMLDivElement>) => selectProse(event.currentTarget),
+                            onKeyDown:(event: React.KeyboardEvent<HTMLDivElement>) => {
+                              if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectProse(event.currentTarget); }
+                            }} : {})}
                           data-correct={isInteractive ? isCorrect : undefined}
                         >
                           <span className="font-bold text-xs mt-1">{letter}.</span>
                           <PrintableField 
-                            value={opt.replace(/^([A-Da-d]|\d+)[.)\]]\s*/, '')}
+                            value={opt.replace(/^([A-Fa-f]|\d+)[.)\]]\s*/, '')}
                             onChange={e => {
                               const next = [...data.multipleChoice];
                               next[i].options[oIdx] = e.target.value;
@@ -311,6 +343,7 @@ const WorksheetPaper: React.FC<{
                       )
                     })}
                   </div>
+                  {isProse(q) && (isInteractive ? <output aria-live="polite">0/3 selected</output> : <div className="ml-10 mt-2">Answers: [ ____ ]　[ ____ ]　[ ____ ]</div>)}
                 </div>
               ))}
             </div>
@@ -588,11 +621,12 @@ const WorksheetPaper: React.FC<{
                   <div className="grid grid-cols-5 gap-4">
                     {(data.multipleChoice || []).map((q, i) => (
                       <div key={q.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-                        <span className="font-black text-gray-500">{i + 1}:</span>
-                        <span className="w-10 font-bold text-center inline-block">{data.keys.mc[q.id] || ''}</span>
+                        <span className="font-black text-gray-500">{q.id.match(/^q(\d+)$/i)?.[1] || i + 1}:</span>
+                        <span className="font-bold text-center inline-block">{data.keys.mc[q.id] || ''}</span>
                       </div>
                     ))}
                   </div>
+                  {data.multipleChoice.some(isProse) && <p>Q10: 3 correct = 2 points · 2 correct = 1 point · 0–1 correct = 0 points.</p>}
                 </div>
             );
         case 'sentenceInsertion':

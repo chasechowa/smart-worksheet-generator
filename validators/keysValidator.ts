@@ -1,3 +1,4 @@
+import { isProse, proseKey } from '../services/proseSummary';
 import type { WorksheetData, ValidationIssue } from '../types';
 
 export function validateKeys(data: WorksheetData): ValidationIssue[] {
@@ -25,6 +26,11 @@ export function validateKeys(data: WorksheetData): ValidationIssue[] {
   const mcQuestions = multipleChoice || [];
   const mcMap = new Map(mcQuestions.map(q => [q.id, q]));
   Object.entries(keys.mc || {}).forEach(([qid, keyLetter]) => {
+    if (isProse(mcMap.get(qid))) {
+      if (!proseKey(keyLetter) || proseKey(keyLetter) !== proseKey(mcMap.get(qid)?.answer))
+        issues.push({type:'rule', section:'keys', severity:'error', message:'Q10: expected three matching answers A–F'});
+      return;
+    }
     if (!/^[A-D]$/.test(keyLetter)) {
       issues.push({
         type: 'rule',

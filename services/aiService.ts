@@ -1,3 +1,4 @@
+import { prepareProse, proseProblem } from './proseSummary';
 import { WorksheetData, Difficulty, AIConfig, AIProvider, ValidationIssue, IssueGroup, RefinementReport, GenerationOptions, MCQuestion, MCQuestionType, SyntaxDeconstructionItem, ExpansionItem, SentenceInsertionQuestion } from "../types";
 import { getActiveConfig } from "./configService";
 import { getDifficultyProfile } from "./difficultyProfiles";
@@ -345,7 +346,7 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
     return `
     B2 QUESTION BLUEPRINT (EXACT - FOLLOW THESE 10 SLOTS):
     - Q1 Main Idea, cognitiveLevel: synthesis. Test the central argument across the whole article.
-    - Q2 Literal Comprehension, cognitiveLevel: retrieval. Ask for the ONE central stated fact that best supports the argument — never a statistic, percentage, date, name, or isolated number.
+    - Q2 Literal Comprehension, cognitiveLevel: retrieval. Ask how one early stated fact establishes context for the argument — never a statistic, percentage, date, name, or isolated number.
     - Q3 Inference, cognitiveLevel: inference. Test hidden meaning within one paragraph; the answer must not be stated verbatim.
     - Q4 Inference, cognitiveLevel: inference. Require connecting evidence from two different parts of the article.
     - Q5 Inference, cognitiveLevel: synthesis. Test an unstated assumption, limitation, or likely consequence.
@@ -910,7 +911,8 @@ Create:
 1. A concise worksheet title.
 2. Write one coherent summary covering the whole article. Aim for ${({A1:'40-60',A2:'60-90',B1:'90-120',B2:'110-150',C1:'120-170'})[difficulty]} words, shorter for short texts.
 3. Replace exactly five distinct complete expressions with literal [BLANK] markers. Copy each answer verbatim from the article, in gap order. Read the completed sentence for grammar. Never cut off a phrase.
-4. Spread gaps across the text. Prefer ${({A1:'people, things, familiar actions',A2:'events, simple reasons and results',B1:'main ideas and processes',B2:'mechanisms, contrasts and conclusions',C1:'arguments, qualifications and implications'})[difficulty]}. Adapt to genre. Avoid lists of examples.
+4. Never repeat part of the answer outside the gap. For "turned the offer down", write "he [BLANK]", not "he [BLANK] the offer". Read all five answers back in place.
+5. Prefer key ideas and causal links over obvious collocations or trivia. Preserve uncertainty. Avoid retelling each example or copying MCQ-style claims. Spread gaps across the text. Prefer ${({A1:'people, things, familiar actions',A2:'events, simple reasons and results',B1:'main ideas and processes',B2:'mechanisms, contrasts and conclusions',C1:'arguments, qualifications and implications'})[difficulty]}. Adapt to genre. Avoid lists of examples.
 - ${profile.summary.guidance}
 - Prefer up to ${profile.summary.maxBlankWords} words per answer. Keep a complete phrase if needed.
 Return {"title":"...","summary":{"paragraph":"...","blanks":["...","...","...","...","..."]}}
@@ -936,6 +938,16 @@ export function repairSummary(input: { paragraph: string; blanks: string[] }): {
     blankCount++;
   }
 
+  // A separable phrasal verb may already contain the object left after the gap.
+  paragraph = paragraph.replace(/\[BLANK\](\s+(?:the|an?|his|her|their|its)\s+[\w'-]+)/gi,
+    (whole, object, offset, text) => {
+      const gap = (text.slice(0, offset).match(/\[BLANK\]/g) || []).length;
+      const answer = blanks[gap]?.toLowerCase() || '';
+      const tail = answer.slice(answer.lastIndexOf(' ') + 1);
+      const duplicate = answer.endsWith(object.toLowerCase()) ||
+        (/^(down|out|off|up|back|over|away|on)$/.test(tail) && answer.endsWith(object.toLowerCase() + ' ' + tail));
+      return duplicate ? '[BLANK]' : whole;
+    });
   // Drop any answers we could not place so keys/blanks match the paragraph.
   return { paragraph, blanks: blankCount < blanks.length ? blanks.slice(0, blankCount) : blanks };
 }
@@ -1132,9 +1144,17 @@ async function generateCompleteSummarySection(
 export function buildMCBatchPrompt(article: string, difficulty: Difficulty, start: number, end: number, analysis?: ArticleAnalysisMap | null): string {
   const profile = getDifficultyProfile(difficulty);
   const fullBlueprint = buildLevelMCBlueprint(difficulty);
+  const prose = end === 10 ? `
+Q10 ONLY — Prose Summary. Use this object INSTEAD of the single-choice schema:
+{"id":"q10","question":"One introductory sentence framing the whole text","mainIdeas":["...","...","..."],"alternatives":["...","...","..."],"explanation":"Briefly distinguish main points from details without letters."}
+Write three different essential ideas that together outline the whole article. Do not give away the answers in the introduction.
+Use two true but minor examples and one plausible distortion. Match style and length. No letters, no numbering.
+${({A1:'Use very short familiar sentences about key people and actions.',A2:'Use simple events and outcomes.',B1:'Paraphrase the main stages or reasons.',B2:'Connect causes, developments and implications across sections.',C1:'Preserve qualifications and distinguish the argument from supporting evidence.'})[difficulty]}` : '';
+  if (start === 10) return buildSectionPromptHeader(article, difficulty, 'Prose Summary') + prose +
+    '\nReturn a JSON object with multipleChoice containing only the q10 object.';
   const requestedBlueprint = fullBlueprint.split('\n').filter(line => {
         const match = line.match(/- Q(\d+)/);
-        return !match || (Number(match[1]) >= start && Number(match[1]) <= end);
+        return !match || (Number(match[1]) < 10 && Number(match[1]) >= start && Number(match[1]) <= end);
       }).join('\n');
   return `
 ${buildSectionPromptHeader(article, difficulty, `Multiple choice questions q${start}-q${end}`)}
@@ -1142,6 +1162,10 @@ ${formatAnalysisMap(analysis)}
 
 Generate ONLY questions q${start} through q${end}. Do not generate other question ids.
 
+For Q1–Q9 only:
+- Use different evidence for each task except a linked pair. Each wrong answer should reflect a plausible misreading of a real detail, not an invented motive.
+- ${end <= 5 ? 'For local items prefer the first half. Q1 identifies the topic at beginner level or the central message at higher levels. Q2 should test a meaningful early detail, not the central problem.' : 'Prefer later paragraphs. In a linked pair use a secondary point such as a lesson or limitation, not the central problem. A supporting quote should explain the claim, not repeat it.'}
+- For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
 Authoritative slot blueprint:
 ${requestedBlueprint}
 
@@ -1154,7 +1178,7 @@ Quality rules:
 ${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Use verbatim quotes; alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
-JSON schema:
+Single-choice schema (Q1–Q9 only):
 {
   "multipleChoice": [
     {
@@ -1173,6 +1197,7 @@ JSON schema:
     }
   ]
 }
+${prose}
 `;
 }
 
@@ -1668,11 +1693,13 @@ export function buildSingleMCQuestionPrompt(
 
   const slot = getB2SlotNumber(questionId) ?? (questions.indexOf(existing) + 1);
   const base = buildMCBatchPrompt(article, difficulty, slot, slot);
+  if (slot === 10) return base + "\nUse fresh wording and examples. Previous introduction: " + existing.question;
   const otherStems = questions
     .filter(question => question.id !== questionId)
     .map(question => `- ${question.id}: ${question.question}`)
     .join('\n');
-  const siblingId = questionId === 'q6' ? 'q7' : questionId === 'q7' ? 'q6' : null;
+  const pair = difficulty === 'C1' ? ['q4','q5'] : difficulty === 'B2' ? ['q6','q7'] : [];
+  const siblingId = pair.includes(questionId) ? pair.find(id => id !== questionId) : null;
   const sibling = siblingId ? questions.find(question => question.id === siblingId) : null;
 
   return `${base}
@@ -1682,7 +1709,7 @@ Current item: ${JSON.stringify(existing)}
 Existing stems to avoid (do not duplicate their content or wording):
 ${otherStems}
 ${sibling ? `Linked pair context (${sibling.id} must keep working with the new item): ${JSON.stringify({ question: sibling.question, options: sibling.options })}` : ''}
-Keep the assigned slot exactly (type, cognitiveLevel, scope). Make the new item more discriminating: keep the same skill, but use fresh evidence and a distractor set that punishes superficial reading.
+Include skillTarget. Keep the assigned slot exactly (type, cognitiveLevel, scope). Make the new item more discriminating: keep the same skill, but use fresh evidence and a distractor set that punishes superficial reading.
 Return exactly one question with id "${questionId}" in the JSON schema above.`;
 }
 
@@ -1706,6 +1733,7 @@ export function isRegeneratedMCQuestionAcceptable(
 
   const id = String(candidate.id ?? '').trim().toLowerCase();
   if (id !== existing.id.toLowerCase()) reasons.push('keeps the wrong id');
+  if (id === 'q10') return [...reasons, proseProblem(candidate)].filter(Boolean);
   if (!candidate.question?.trim()) reasons.push('has an empty stem');
   if (!Array.isArray(candidate.options) || candidate.options.length !== 4 || candidate.options.some(option => !String(option ?? '').trim())) {
     reasons.push('needs exactly four non-empty options');
@@ -1729,7 +1757,7 @@ export function isRegeneratedMCQuestionAcceptable(
     if (!Array.isArray(candidate.evidence) || candidate.evidence.length < 2) reasons.push('needs at least two evidence references');
     if (!Array.isArray(candidate.reasoningSteps) || candidate.reasoningSteps.length < 2) reasons.push('needs at least two reasoning steps');
   }
-  if (slot === 8 && !/(attitude|tone|stance|viewpoint|position)/i.test(`${candidate.question} ${candidate.skillTarget || ''}`)) {
+  if (difficulty === 'B2' && slot === 8 && !/(attitude|tone|stance|viewpoint|position)/i.test(`${candidate.question} ${candidate.skillTarget || ''}`)) {
     reasons.push('must still test author attitude or stance');
   }
   if (difficulty === 'B2' && slot === 2 && B2_Q2_TRIVIA_STEM.test((candidate.question || '').replace(/\bq\d+\b/gi, ' '))) {
@@ -1768,6 +1796,7 @@ export function applyRegeneratedMCQuestion(
   const existing = all.find(question => question.id === candidate.id);
   if (!existing) throw new Error(`Question ${candidate.id} is not part of this worksheet.`);
 
+  if (existing.id === 'q10') return all.map(q => q.id === existing.id ? prepareProse(candidate) : q);
   const target = getTargetSlotForQuestion(existing, existing.id, difficulty);
   const normalized: MCQuestion = {
     ...candidate,
@@ -1777,7 +1806,9 @@ export function applyRegeneratedMCQuestion(
     ...(target.scope !== undefined ? { scope: target.scope } : {}),
     answer: normalizeAnswerToken(candidate.answer),
   };
-  if (existing.id === 'q6' || existing.id === 'q7') {
+  if (difficulty === 'C1' && ['q4','q5'].includes(existing.id)) {
+    normalized.evidencePairLink = { claimQuestionId: 'q4', evidenceQuestionId: 'q5' };
+  } else if (difficulty === 'B2' && ['q6','q7'].includes(existing.id)) {
     normalized.evidencePairLink = { claimQuestionId: 'q6', evidenceQuestionId: 'q7' };
   }
 
@@ -1814,7 +1845,7 @@ export async function regenerateMCQuestion(
     const response = await generateFn(`${basePrompt}${correction}`);
     const raw = Array.isArray(response?.multipleChoice) ? response.multipleChoice[0] : null;
     if (raw) {
-      const candidate = { ...raw, id: questionId };
+      const candidate = questionId === 'q10' ? prepareProse(raw) : { ...raw, id: questionId };
       const reasons = isRegeneratedMCQuestionAcceptable(candidate, existing, difficulty, questions);
       if (reasons.length === 0) return candidate;
       lastReasons = reasons;
@@ -1876,7 +1907,8 @@ async function generateCompleteMCSection(
   );
   const results = await Promise.allSettled([generateBatch(1, 5), generateBatch(6, 10)]);
   const multipleChoice = results.flatMap(r => r.status === 'fulfilled' && Array.isArray(r.value?.multipleChoice)
-    ? r.value.multipleChoice.filter(q => q && typeof q.question === 'string' && Array.isArray(q.options)) : []);
+    ? r.value.multipleChoice.filter(Boolean).map(q => String(q.id).trim().toLowerCase() === 'q10' ? prepareProse(q) : q)
+      .filter(q => typeof q.question === 'string' && (q.format === 'prose-summary' ? !proseProblem(q) : Array.isArray(q.options))) : []);
   const failure = results.find(r => r.status === 'rejected');
   if (!multipleChoice.length && failure?.status === 'rejected') throw failure.reason;
   return { multipleChoice };

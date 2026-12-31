@@ -1,3 +1,4 @@
+import { isProse, proseKey, proseProblem } from '../services/proseSummary';
 import type { WorksheetData, ValidationIssue, MCQuestion, MCQuestionType, CognitiveLevel, DistractorPattern, Difficulty } from '../types';
 
 const EXPECTED_MC_COUNT = 10;
@@ -514,6 +515,7 @@ function fixAnswerDistribution(mc: MCQuestion[], randomize = false): MCQuestion[
   const dist: Record<string, number[]> = { A: [], B: [], C: [], D: [] };
 
   mc.forEach((q, i) => {
+    if (isProse(q)) return;
     const result = normalizeAnswerLetter(q);
     const letter = result?.letter;
     if (letter && dist[letter]) dist[letter].push(i);
@@ -577,6 +579,7 @@ function scatterAnswerDistribution(mc: MCQuestion[]): MCQuestion[] {
   const validIndices: number[] = [];
 
   mc.forEach((question, index) => {
+    if (isProse(question)) return;
     const letter = normalizeAnswerLetter(question)?.letter;
     if (!letter) return;
     counts[letter]++;
@@ -617,7 +620,11 @@ export interface MCValidationOptions {
 export function validateMC(data: WorksheetData, difficulty?: Difficulty, options: MCValidationOptions = {}): { issues: ValidationIssue[]; fixedData: WorksheetData } {
   const issues: ValidationIssue[] = [];
   const mc = data.multipleChoice || [];
-  const expectedTypeCounts = getExpectedTypeCounts(difficulty);
+  const expectedTypeCounts = { ...getExpectedTypeCounts(difficulty) };
+  if (mc.some(isProse) && difficulty && difficulty !== 'B2' && difficulty !== 'A2') {
+    expectedTypeCounts[difficulty === 'A1' ? 'Literal Comprehension' : 'Inference']--;
+    expectedTypeCounts['Structure / Function / Synthesis']++;
+  }
 
   if (mc.length !== EXPECTED_MC_COUNT) {
     issues.push({
@@ -638,6 +645,13 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
       options: rawOptions.map(opt => stripPrefix(opt)),
     };
 
+    if (isProse(q)) {
+      fixedQ.options = fixedQ.options.map(opt => opt.replace(/^[EF][.)\]]\s*/i, ''));
+      fixedQ.answer = proseKey(q.answer);
+      const problem = proseProblem(fixedQ);
+      if (problem) issues.push({ type: 'rule', section: 'mc', severity: 'error', message: problem });
+      return fixedQ;
+    }
     if (rawOptions.length !== 4) {
       issues.push({ type: 'rule', section: 'mc', severity: 'error', message: `Q${i + 1}: Expected 4 options, got ${rawOptions.length}` });
     }
@@ -718,6 +732,7 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
     distributedMC = scatterAnswerDistribution(distributedMC);
   }
   fixedMC = distributedMC.map((q, i) => {
+    if (isProse(q)) return q;
     const sanitized = sanitizeDistractors(q);
     if (sanitized.removedLetters.length > 0) {
       issues.push({
@@ -741,7 +756,8 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
   // Rebuild keys after rotation — all answers are now normalized letters
   const newKeys: Record<string, string> = {};
   fixedMC.forEach((q) => {
-    if (/^[A-D]$/i.test(q.answer)) newKeys[q.id] = q.answer.toUpperCase();
+    if (isProse(q)) newKeys[q.id] = proseKey(q.answer);
+    else if (/^[A-D]$/i.test(q.answer)) newKeys[q.id] = q.answer.toUpperCase();
   });
 
   let fixedData: WorksheetData = {
@@ -777,6 +793,7 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
   // ---- Distractor pattern validation ----
   const patternCounts: Record<string, number> = {};
   fixedMC.forEach((q, i) => {
+    if (isProse(q)) return;
     const correctLetter = q.answer?.toUpperCase();
     if (!correctLetter) return;
 
@@ -944,6 +961,7 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
     // Slot metadata was already aligned to B2_MC_SLOT_RULES above; only
     // substantive content requirements remain as hard errors.
     for (const question of fixedMC) {
+      if (isProse(question)) continue;
       const slot = getB2SlotNumber(question.id);
       if (slot === null) continue;
       if (slot === 2 && B2_Q2_TRIVIA_STEM.test((question.question || '').replace(/\bq\d+\b/gi, ' '))) {

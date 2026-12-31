@@ -190,6 +190,7 @@ export interface EvidencePairLink {
 }
 
 export interface MCQuestion {
+  format?: 'prose-summary';
   id: string;
   type: MCQuestionType;
   /** Cognitive depth this question targets */

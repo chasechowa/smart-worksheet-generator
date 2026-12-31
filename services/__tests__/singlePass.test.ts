@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { generateSectionedWorksheet, ensureFiveBlanks } from '../aiService';
+import { validateMC } from '../../validators/mcValidator';
+import { validateKeys } from '../../validators/keysValidator';
+import { proseKey } from '../proseSummary';
+import { generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
 import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
@@ -18,7 +21,10 @@ function simulate(missingBatch = false) {
     if (missingBatch && start === 6 && prompt.includes('Multiple choice'))
       return new Response('unauthorized', { status: 401 });
     const result = prompt.includes('Multiple choice') ? {
-      multipleChoice: Array.from({length: 5}, (_, i) => ({
+      multipleChoice: Array.from({length: 5}, (_, i) => start+i === 10 ? {
+        id:'q10', question:'Animals use resources.', mainIdeas:['Foxes hunt','Birds eat','Trees provide food'],
+        alternatives:['At night','Fruit','Insects'], explanation:'Main ideas',
+      } : ({
         id: 'q' + (start+i), question: 'Who hunts?', answer: 'A',
         options: ['Foxes', 'Birds', 'Trees', 'A deliberately much longer alternative here'],
       })),
@@ -38,6 +44,11 @@ it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s issues only three parallel r
   const data = await pending;
   expect(calls).toHaveLength(3);
   expect(data.multipleChoice).toHaveLength(10);
+  const checked = validateMC(data,level,{randomizeAnswerDistribution:true}).fixedData;
+  const q = checked.multipleChoice[9];
+  const key = checked.keys.mc.q10;
+  expect(key.split(', ').map(letter => q.options['ABCDEF'.indexOf(letter)]).sort()).toEqual(['Birds eat','Foxes hunt','Trees provide food']);
+  expect(validateKeys(checked).filter(i=>i.message.includes('q10'))).toEqual([]);
   expect(data.keys.summary).toHaveLength(5);
   expect(calls.every(p => p.includes('Level: ' + level))).toBe(true);
 });
@@ -53,4 +64,19 @@ it('restores excess answers without losing words', () => {
   const result = ensureFiveBlanks('[BLANK] '.repeat(6), ['a','b','c','d','e','last word'], '', 3);
   expect(result.blanks).toHaveLength(5);
   expect(result.paragraph).toContain('last word');
+});
+
+it('repairs repeated objects and preserves adjacent words', () => {
+  const summary = repairSummary({paragraph:'He [BLANK] the offer, then [BLANK] the city.', blanks:['turned the offer down','left']});
+  expect(summary.paragraph).toBe('He [BLANK], then [BLANK] the city.');
+});
+
+it('checks three distinct A–F keys and regenerates Q10', async () => {
+  expect(proseKey('A,A,F')).toBe('');
+  expect(proseKey('GBC')).toBe('');
+  simulate();
+  const data = await generateSectionedWorksheet(article,'B2',config,undefined,options);
+  const q = await regenerateMCQuestion(article,'B2','q10',data.multipleChoice,undefined,
+    async () => ({multipleChoice:[{...data.multipleChoice[9],answer:'f d a'}]}));
+  expect(q.answer).toBe('A, D, F');
 });
