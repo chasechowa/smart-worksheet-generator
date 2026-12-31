@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | A1–C1 已上线 |
-| DEPLOY | idle | — | — | main be082632 |
+| LOGIC-PDF | idle | Codex | — | Q10 已上线 |
+| DEPLOY | idle | — | — | main 74a1592a |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+生产 `74a1592a`，源码 `4c841a2`，JS `index-CY4mIOi9.js`。A1–C1 新卷 Q10 固定六选三（2/1/0），沿用第二批请求，旧卷四选一兼容。优化 Q1–9 分段取材和 Summary 重复宾语。以下为历史版本。
 
 本地及 GitHub `dadeb78` 支持 A1–C1。Summary 与两批 MC 并行，无 B2 前置分析，无教学质量自动打回。保留 API 异常恢复和手动重生。摘要答案不截断，部分生成提示缺项。已上线。
 
@@ -67,6 +69,8 @@
 
 ## 5. Git 状态
 
+- `4c841a2` 已推送，回滚 `c4889c8`，前版 CF `be082632`。
+
 - 2026-12-31 main 基线 `8db3abb`，功能 `dadeb78`，已推送。
 
 - 2026-12-24 文档提交 `dcf132f`（SWG 单项目收敛）及此前的 `37f9024` 已推送，`main` 与 `origin/main` 同步（最新 HEAD 以 `git log` 为准）。
@@ -97,6 +101,8 @@
 - 代理顺序：用户自定义 → `https://api.comprequiz.chao.asia` → `https://smart-worksheet-proxy.saberking8.workers.dev` → 直连。
 
 ## 7. 本次验证
+
+- Q10 287/287、tsc、build 通过。本地模拟 Edge 互动与 HTML 导出 2/2，A4 PDF 输出；线上 HTTP 200 资源一致，未调用真实 DSF。
 
 - 2026-12-31 285/285、类型检查、构建 `index-FBlSZZM5.js` 通过。Edge 模拟 A1 部分失败保留 5/10 MC 并提示。正式站 Edge HTTP 200，已选择 A1，无控制台错误。未实测真实 DSF、导出。以下为历史记录。
 
@@ -249,3 +255,8 @@
 | 2026-12-31 | 交接提交 6a360ec 已推送 | 用户确认生产发布 |
 | 2026-12-31 | npx 安装依赖等待过长，上传前停止 | 改用本机 Wrangler 4.172.1 |
 | 2026-12-31 | main 6a360ec 构建、285/285、部署 be082632 | https://comprequiz.chao.asia/ HTTP 200 index-FBlSZZM5.js，Edge A1 通过，旧版 427bad9d |
+| 2026-12-31 | c4889c8 已推送 | 开始 Q10，保留为回滚点 |
+| 2026-12-31 | Q10 六选三及摘要回填修正 | 本地验证中 |
+| 2026-12-31 | 指定文件暂存、检查并提交 4c841a2 | Q10 与 Summary，287/287 |
+| 2026-12-31 | CF main 74a1592a | https://comprequiz.chao.asia/ 200 index-CY4mIOi9.js，Edge 无页面错误 |
+| 2026-12-31 | push origin main | c4889c8..4c841a2 成功 |
