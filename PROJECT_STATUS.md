@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | Q10 修复已上线 |
-| DEPLOY | idle | — | — | main 1f3ec82d |
+| LOGIC-PDF | idle | Codex | — | 全等级命题已发布 |
+| DEPLOY | idle | — | — | main da8bfb59 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+当前生产 `da8bfb59`，源码 `a45bd9d`，JS `index-Bc-D1-sO.js`。A1–C1 标签式摘要抽取、分级示范与段落取材、Q10 三主旨两真实细节一歪曲项，长度仅提示。模型配置未变，正常 Summary + MC 三路并行。以下历史。
 
 生产 `1f3ec82d` / `e7aa363` / `index-DTo8uATC.js`。第二批优先返回 proseSummary，兼容内嵌 Q10。缺失时单独补一次。旧标注不再阻断。以下历史。
 
@@ -71,6 +73,8 @@
 
 ## 5. Git 状态
 
+- `9cd3923` 基线、`a45bd9d` 功能均已推送；旧生产 `1f3ec82d`。
+
 - e7aa363 已推送。
 
 - `4c841a2` 已推送，回滚 `c4889c8`，前版 CF `be082632`。
@@ -105,6 +109,8 @@
 - 代理顺序：用户自定义 → `https://api.comprequiz.chao.asia` → `https://smart-worksheet-proxy.saberking8.workers.dev` → 直连。
 
 ## 7. 本次验证
+
+- 297/297、tsc、build 通过。模拟 Edge 互动、导出 HTML 2/2，A4 PDF 生成。线上 HTTP 200，五级可见，无页面错误。真实 DSF 质量速度待测。
 
 - 290/290、tsc、build、模拟 Edge HTML/PDF 通过。用户样本仅剩真实缺题，补题副本无相关错误。未调用真实 DSF。
 
@@ -269,3 +275,6 @@
 | 2026-12-31 | 22d8b4d 已同步 | 修复实测 Q10 缺失和旧校验 |
 | 2026-12-31 | 暂存提交 e7aa363、push main 成功 | Q10 修复及旧规则清理 |
 | 2026-12-31 | CF main 1f3ec82d | https://comprequiz.chao.asia/ HTTP 200 index-DTo8uATC.js |
+| 2026-12-31 | 7f2a560 已推送，创建空提交 9cd3923 | 全等级命题优化回滚基线 |
+| 2026-12-31 | 指定暂存、检查、提交 a45bd9d，push main 成功 | 含基线 9cd3923，297/297 |
+| 2026-12-31 | CF main da8bfb59 | https://comprequiz.chao.asia/ HTTP 200 index-Bc-D1-sO.js |
