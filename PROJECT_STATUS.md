@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | A1–C1 本地及 GitHub 已更新 |
-| DEPLOY | idle | — | — | 未部署 |
+| LOGIC-PDF | idle | Codex | — | A1–C1 已上线 |
+| DEPLOY | idle | — | — | main be082632 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,9 +19,9 @@
 
 ## 1. 当前状态
 
-本地及 GitHub `dadeb78` 支持 A1–C1。Summary 与两批 MC 并行，无 B2 前置分析，无教学质量自动打回。保留 API 异常恢复和手动重生。摘要答案不截断，部分生成提示缺项。未部署。
+本地及 GitHub `dadeb78` 支持 A1–C1。Summary 与两批 MC 并行，无 B2 前置分析，无教学质量自动打回。保留 API 异常恢复和手动重生。摘要答案不截断，部分生成提示缺项。已上线。
 
-`comprequiz.chao.asia` 现运行纯出题版本 `427bad9d`（source `41d276f`；JS `index-DYNw8tX3.js`），包含 light/dark 主题、自托管 Tailwind（去 CDN）、试卷/打印固定白纸黑字与移动端抽屉；出题能力详见 §4、§6。以下保留此前版本的修复记录：Answer Key 按 `visibleSections` 过滤、Keywords 参考答案、Q&A/Critical 完整答案、答案键随机散布、Sentence Insertion 歧义防护、单题重生与 Undo、B2 质量边界、B2 校验元数据规范化、MCQ 生成速度恢复、干扰项与正确答案词数差 ≤2、TOEFL 式 Sentence Insertion（默认关闭，A2–C1，每份 2 题）、Summary 恰好 5 个空、B2 生成不硬失败。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
+`comprequiz.chao.asia` 现运行 A1–C1 版本 `be082632`（source `6a360ec`；JS `index-FBlSZZM5.js`），包含 light/dark 主题、自托管 Tailwind（去 CDN）、试卷/打印固定白纸黑字与移动端抽屉；出题能力详见 §4、§6。以下保留此前版本的修复记录：Answer Key 按 `visibleSections` 过滤、Keywords 参考答案、Q&A/Critical 完整答案、答案键随机散布、Sentence Insertion 歧义防护、单题重生与 Undo、B2 质量边界、B2 校验元数据规范化、MCQ 生成速度恢复、干扰项与正确答案词数差 ≤2、TOEFL 式 Sentence Insertion（默认关闭，A2–C1，每份 2 题）、Summary 恰好 5 个空、B2 生成不硬失败。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
 
 **用户纠正：个人工作台必须是独立网站，先只在本地开发；等用户给独立地址后再用 CF 部署。不得再次将工作台发布到本项目。**
 
@@ -98,7 +98,7 @@
 
 ## 7. 本次验证
 
-- 2026-12-31 285/285、类型检查、构建 `index-FBlSZZM5.js` 通过。Edge 模拟 A1 部分失败保留 5/10 MC 并提示。未实测真实 DSF、导出或线上新版。以下为历史记录。
+- 2026-12-31 285/285、类型检查、构建 `index-FBlSZZM5.js` 通过。Edge 模拟 A1 部分失败保留 5/10 MC 并提示。正式站 Edge HTTP 200，已选择 A1，无控制台错误。未实测真实 DSF、导出。以下为历史记录。
 
 - 出题项目：**195/195** 测试通过；`npx tsc --noEmit` 无错误；`npm run build` 通过（产物 `index-BTGkjgfy.js`）。
 - MCQ 长度相关共 17 条测试（词数助手、校验警告、生成检查、前缀/答案归一化、按 id 合并）；未做真实 API 生成验证。
@@ -246,3 +246,6 @@
 | 2026-12-31 | A1 入口、分级提示词、并行容错、完整短语 | 模拟测试通过，开始构建 |
 | 2026-12-31 | 暂存 11 个代码和测试文件，提交 dadeb78 | 检查通过，排除 .memsearch |
 | 2026-12-31 | push origin main | 38b3aaa..dadeb78 成功，含回滚点；交接记录单独提交 |
+| 2026-12-31 | 交接提交 6a360ec 已推送 | 用户确认生产发布 |
+| 2026-12-31 | npx 安装依赖等待过长，上传前停止 | 改用本机 Wrangler 4.172.1 |
+| 2026-12-31 | main 6a360ec 构建、285/285、部署 be082632 | https://comprequiz.chao.asia/ HTTP 200 index-FBlSZZM5.js，Edge A1 通过，旧版 427bad9d |
