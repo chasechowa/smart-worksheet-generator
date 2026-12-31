@@ -1,6 +1,6 @@
 # PROJECT STATUS — Smart Worksheet Generator
 
-最后更新：**2026-12-24**
+最后更新：**2026-12-31**
 
 ## 0. 分工锁（每次开工前更新）
 
@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | 当前对话 | 2026-10-31T08:57+08:00 | 本次只改 Keywords 答案生成/展示，未改壳层；已释放 |
-| DEPLOY | idle | — | — | — |
+| LOGIC-PDF | idle | Codex | — | A1–C1 本地及 GitHub 已更新 |
+| DEPLOY | idle | — | — | 未部署 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+本地及 GitHub `dadeb78` 支持 A1–C1。Summary 与两批 MC 并行，无 B2 前置分析，无教学质量自动打回。保留 API 异常恢复和手动重生。摘要答案不截断，部分生成提示缺项。未部署。
 
 `comprequiz.chao.asia` 现运行纯出题版本 `427bad9d`（source `41d276f`；JS `index-DYNw8tX3.js`），包含 light/dark 主题、自托管 Tailwind（去 CDN）、试卷/打印固定白纸黑字与移动端抽屉；出题能力详见 §4、§6。以下保留此前版本的修复记录：Answer Key 按 `visibleSections` 过滤、Keywords 参考答案、Q&A/Critical 完整答案、答案键随机散布、Sentence Insertion 歧义防护、单题重生与 Undo、B2 质量边界、B2 校验元数据规范化、MCQ 生成速度恢复、干扰项与正确答案词数差 ≤2、TOEFL 式 Sentence Insertion（默认关闭，A2–C1，每份 2 题）、Summary 恰好 5 个空、B2 生成不硬失败。个人工作台已从本仓库移出，恢复单入口 Vite 配置。
 
@@ -65,6 +67,8 @@
 
 ## 5. Git 状态
 
+- 2026-12-31 main 基线 `8db3abb`，功能 `dadeb78`，已推送。
+
 - 2026-12-24 文档提交 `dcf132f`（SWG 单项目收敛）及此前的 `37f9024` 已推送，`main` 与 `origin/main` 同步（最新 HEAD 以 `git log` 为准）。
 - 本次移除 workbench/、workbench.html、WORKBENCH_PLAN.md，并恢复 vite.config.ts 单入口；复制文件已逐一验证。
 - 2026-10-28 曾修正上游跟踪：`main` 原误跟 `origin/master`，现为 `origin/main`；`abc7291..18f9fc9` 已推送。
@@ -93,6 +97,8 @@
 - 代理顺序：用户自定义 → `https://api.comprequiz.chao.asia` → `https://smart-worksheet-proxy.saberking8.workers.dev` → 直连。
 
 ## 7. 本次验证
+
+- 2026-12-31 285/285、类型检查、构建 `index-FBlSZZM5.js` 通过。Edge 模拟 A1 部分失败保留 5/10 MC 并提示。未实测真实 DSF、导出或线上新版。以下为历史记录。
 
 - 出题项目：**195/195** 测试通过；`npx tsc --noEmit` 无错误；`npm run build` 通过（产物 `index-BTGkjgfy.js`）。
 - MCQ 长度相关共 17 条测试（词数助手、校验警告、生成检查、前缀/答案归一化、按 id 合并）；未做真实 API 生成验证。
@@ -236,3 +242,7 @@
 | 2026-12-24 | 修正近况页页脚数据口径（SWG 本地存储、VocabQuiz 数据来自生产库）并本地提交；`git push` | ⚠️ 本地已提交；GitHub:443 不可达，远程待推送 |
 | 2026-12-24 | 按用户口径收敛为 SWG 单项目：重写创新奖申报稿（参考模联创新奖稿的结构与简洁度）、近况页移除其他项目、删除三项目混合稿 | ✅ 新稿 4 页；近况页 1440/390 无破图、无 console error；未改产品代码、未部署 |
 | 2026-12-24 | `docs: focus the worksheet award application on SWG only` 提交（`dcf132f`）并 `git push origin main` | ✅ `f67b7f8..dcf132f`，远程 `main` 已同步 |
+| 2026-12-31 | main 空提交 8db3abb | A1–C1 优化前回滚点，用户指定补 A1 选择入口 |
+| 2026-12-31 | A1 入口、分级提示词、并行容错、完整短语 | 模拟测试通过，开始构建 |
+| 2026-12-31 | 暂存 11 个代码和测试文件，提交 dadeb78 | 检查通过，排除 .memsearch |
+| 2026-12-31 | push origin main | 38b3aaa..dadeb78 成功，含回滚点；交接记录单独提交 |
