@@ -1,0 +1,55 @@
+import type { Difficulty } from '../types';
+
+export const readingDesign = {
+  A1: { option:'2–5', prose:'5–8', example:'“Mia brings bread to Leo.” Ask who gets the bread. Use names from the story, not unrelated objects.' },
+  A2: { option:'4–7', prose:'8–12', example:'“The bus was late. Kim missed class.” Ask why Kim missed class. Contrast the cause with another real event.' },
+  B1: { option:'6–10', prose:'12–16', example:'If a town extends library hours after worker feedback, infer whose needs were overlooked. A plausible error reverses the sequence.' },
+  B2: { option:'9–13', prose:'16–20', example:'If a town plans a trial after complaints, infer what concern motivated it. A later improvement alone cannot prove an earlier motive. “May help” does not mean “will solve”.' },
+  C1: { option:'12–17', prose:'19–24', example:'A reviewer praises a finding but questions the sample. Distinguish caution about generalization from rejection of the result. Separate reported voices from the author.' },
+};
+
+// Both parallel batches derive the same source zones without a planning request.
+export function readingPlan(article: string, level: Difficulty, start: number, end: number) {
+  let parts = article.trim().split(/\n\s*\n/).filter(Boolean);
+  if (parts.length < 3) parts = article.trim().split(/\n+/).filter(Boolean);
+  if (parts.length < 3) parts = article.trim().split(/(?<=[.!?])\s+/);
+  const text = parts.map((p,i) => `[S${i+1}] ${p.trim()}`).join('\n');
+  const sources = parts.flatMap((p,i) => p.trim().split(/\s+/).length >= 8 && !p.trim().endsWith('?') ? [i+1] : []);
+  const pool = sources.length > 1 ? sources : parts.map((_,i) => i+1);
+  const at = (fraction:number) => 'S' + pool[Math.round(fraction * (pool.length - 1))];
+  const slots = ['whole text', at(0), at(.2), at(.36), at(.5), at(.7), at(.82), at(1), at(.9)];
+  if (level === 'B2') {
+    slots[3] = at(.33) + ' + ' + at(.66);
+    slots[5] = slots[6] = at(1);
+    slots[7] = 'author framing across the text';
+  }
+  if (level === 'C1') slots[4] = slots[3];
+  const focus = slots.map((source,i) => `Q${i+1} → ${source}`).slice(start-1, end).join(', ');
+  return {text, focus};
+}
+
+// Split only after the complete sentence has been written. Preserve intact
+// expressions and leave invalid or repeated targets visible for local top-up.
+export function extractGaps(text: string, article: string) {
+  const source = article.toLowerCase().replace(/\s+/g,' ');
+  const plain = text.replace(/\[\[|\]\]/g,'').toLowerCase().replace(/\s+/g,' ');
+  const blanks: string[] = [];
+  const paragraph = text.replace(/\[\[([^\[\]]+)\]\]/g, (_, raw:string) => {
+    const answer = raw.trim().replace(/\s+/g,' ');
+    if (!answer || blanks.length >= 5) return answer;
+    const escaped = answer.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const pattern = new RegExp('(?<![a-z])' + escaped + '(?![a-z])','g');
+    if (!source.match(pattern) || plain.match(pattern)?.length !== 1) return answer;
+    blanks.push(answer);
+    return '[BLANK]';
+  });
+  // Correct only an unambiguous article mismatch; spelling alone cannot
+  // determine pronunciation for words such as "university" or "hour".
+  let i = 0;
+  const corrected = paragraph.replace(/\b(a|an)\s+\[BLANK\]|\[BLANK\]/gi, (match, articleWord) => {
+    const answer = blanks[i++] || '';
+    if (!articleWord || !/^a[b-df-hj-np-tv-z][a-z]+/.test(answer)) return match;
+    return articleWord === 'a' ? 'an [BLANK]' : articleWord === 'A' ? 'An [BLANK]' : match;
+  });
+  return {paragraph:corrected, blanks};
+}

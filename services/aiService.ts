@@ -1,3 +1,4 @@
+import { extractGaps, readingDesign, readingPlan } from './readingDesign';
 import { prepareProse, proseProblem } from './proseSummary';
 import { WorksheetData, Difficulty, AIConfig, AIProvider, ValidationIssue, IssueGroup, RefinementReport, GenerationOptions, MCQuestion, MCQuestionType, SyntaxDeconstructionItem, ExpansionItem, SentenceInsertionQuestion } from "../types";
 import { getActiveConfig } from "./configService";
@@ -358,7 +359,7 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
 
     B2 BOUNDARIES:
     - Exactly 1 direct retrieval question (Q2); no standalone trivia such as "Which company...", dates, names, or isolated numbers.
-    - Q1, Q4, Q5, Q8, and Q10 must require whole-text or cross-paragraph understanding.
+    - Q1, Q4, Q5 and Q8 should connect ideas where supported.
     - The evidence pair must directly prove a claim, not merely mention the same topic.
     - Distractors should be plausible text-based misreadings, not obviously false choices.
     - Avoid C1-only demands such as 3-step abstract critique or C1/C2 vocabulary options.
@@ -910,12 +911,12 @@ ${formatAnalysisMap(analysis)}
 Create:
 1. A concise worksheet title.
 2. Write one coherent summary covering the whole article. Aim for ${({A1:'40-60',A2:'60-90',B1:'90-120',B2:'110-150',C1:'120-170'})[difficulty]} words, shorter for short texts.
-3. Replace exactly five distinct complete expressions with literal [BLANK] markers. Copy each answer verbatim from the article, in gap order. Read the completed sentence for grammar. Never cut off a phrase.
-4. Never repeat part of the answer outside the gap. For "turned the offer down", write "he [BLANK]", not "he [BLANK] the offer". Read all five answers back in place.
+3. Write a complete grammatical paragraph first. Enclose exactly five different verbatim article expressions in double brackets [[like this]]. Each marked expression occurs just once in the summary. Keep punctuation outside. No missing words, placeholders or separate key.
+4. Read the full text including the marked words. Check a/an, agreement, tense and objects. Good: "She [[turned the offer down]] and began an [[ambitious]] project." Never repeat an object after a complete verb phrase. Do not copy this example.
 5. Prefer key ideas and causal links over obvious collocations or trivia. Preserve uncertainty. Avoid retelling each example or copying MCQ-style claims. Spread gaps across the text. Prefer ${({A1:'people, things, familiar actions',A2:'events, simple reasons and results',B1:'main ideas and processes',B2:'mechanisms, contrasts and conclusions',C1:'arguments, qualifications and implications'})[difficulty]}. Adapt to genre. Avoid lists of examples.
 - ${profile.summary.guidance}
 - Prefer up to ${profile.summary.maxBlankWords} words per answer. Keep a complete phrase if needed.
-Return {"title":"...","summary":{"paragraph":"...","blanks":["...","...","...","...","..."]}}
+Return {"title":"...","summary":{"paragraph":"A full paragraph containing five [[marked expressions]]."}}
 `;
 }
 
@@ -1020,7 +1021,7 @@ export function ensureFiveBlanks(
       if (!key || used.has(key)) continue;
       const parts = key.split(' ').filter(Boolean);
       if (SUMMARY_STOPWORDS.has(parts[parts.length - 1]) || /[^a-z' -]/.test(key)) continue; // must carry content
-      if (!normalizedArticle.includes(key)) continue;                 // must be verbatim in the article
+      if (!normalizedArticle.includes(key) || text.toLowerCase().split(key).length > 2) continue;                 // must be verbatim in the article
       filler.push({ index: start, length: end - start, answer: phrase });
       used.add(key);
     }
@@ -1129,10 +1130,10 @@ async function generateCompleteSummarySection(
   const basePrompt = buildSummarySectionPrompt(article, difficulty, analysis);
   const lastResult = await generateJSONSection<SummarySectionResponse>('Generating summary', basePrompt, aiConfig, onProgress);
   if (lastResult?.summary?.paragraph) {
-    const repaired = repairSummary({
-      paragraph: lastResult.summary?.paragraph || '',
-      blanks: Array.isArray(lastResult.summary?.blanks) ? lastResult.summary.blanks : [],
-    });
+    const text = lastResult.summary.paragraph;
+    const repaired = text.includes('[[') && !text.includes('[BLANK]')
+      ? extractGaps(text, article)
+      : repairSummary({paragraph:text, blanks:lastResult.summary.blanks || []});
     // Guarantee exactly five blanks: top up mechanically when the model
     // under-delivered, so the worksheet always shows five blanks.
     const filled = ensureFiveBlanks(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
@@ -1142,13 +1143,14 @@ async function generateCompleteSummarySection(
 }
 
 export function buildMCBatchPrompt(article: string, difficulty: Difficulty, start: number, end: number, analysis?: ArticleAnalysisMap | null): string {
-  const profile = getDifficultyProfile(difficulty);
   const fullBlueprint = buildLevelMCBlueprint(difficulty);
+  const design = readingDesign[difficulty];
+  const plan = readingPlan(article, difficulty, start, end);
   const prose = end === 10 ? `
 Prose Summary instructions for q10:
-{"id":"q10","question":"One introductory sentence framing the whole text","mainIdeas":["...","...","..."],"alternatives":["...","...","..."],"explanation":"Briefly distinguish main points from details without letters."}
+{"id":"q10","question":"One introductory sentence framing the whole text","mainIdeas":["...","...","..."],"trueMinorDetails":["...","..."],"distortedClaim":"...","explanation":"Briefly distinguish main points from details without letters."}
 Write three different essential ideas that together outline the whole article. Do not give away the answers in the introduction.
-Use two true but minor examples and one plausible distortion. Match style and length. No letters, no numbering.
+trueMinorDetails: two fully accurate but dispensable examples from different parts, without any invented causes. distortedClaim: alter ONE real relationship subtly, avoiding giveaway absolutes. All six should read like equally polished claims, about ${design.prose} words each. Compress main ideas so they are not consistently longest. No letters or numbering.
 ${({A1:'Use very short familiar sentences about key people and actions.',A2:'Use simple events and outcomes.',B1:'Paraphrase the main stages or reasons.',B2:'Connect causes, developments and implications across sections.',C1:'Preserve qualifications and distinguish the argument from supporting evidence.'})[difficulty]}` : '';
   if (start === 10) return buildSectionPromptHeader(article, difficulty, 'Prose Summary') + prose +
     '\nReturn a JSON object with multipleChoice containing only the q10 object.';
@@ -1157,13 +1159,15 @@ ${({A1:'Use very short familiar sentences about key people and actions.',A2:'Use
         return !match || (Number(match[1]) < 10 && Number(match[1]) >= start && Number(match[1]) <= end);
       }).join('\n');
   return `
-${buildSectionPromptHeader(article, difficulty, `Multiple choice questions q${start}-q${end}`)}
+${buildSectionPromptHeader(plan.text, difficulty, `Multiple choice questions q${start}-q${end}`)}
 ${formatAnalysisMap(analysis)}
 
 Generate ONLY questions q${start} through q${end}. ${end === 10 ? 'Return ONE JSON object with TWO required fields. Write proseSummary FIRST for q10, then multipleChoice for q6,q7,q8,q9 only.' : 'Do not generate other question ids.'}
 ${prose}
 
 For Q1–Q9 only:
+- Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Use nearby material if needed. Use a different event or relationship per question except the linked pair.
+- Level example (method only, do not copy): ${design.example}
 - Use different evidence for each task except a linked pair. Each wrong answer should reflect a plausible misreading of a real detail, not an invented motive.
 - ${end <= 5 ? 'For local items prefer the first half. Q1 identifies the topic at beginner level or the central message at higher levels. Q2 should test a meaningful early detail, not the central problem.' : 'Prefer later paragraphs. In a linked pair use a secondary point such as a lesson or limitation, not the central problem. A supporting quote should explain the claim, not repeat it.'}
 - For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
@@ -1171,17 +1175,16 @@ Authoritative slot blueprint:
 ${requestedBlueprint}
 
 Quality rules:
-- ${profile.mcQuestions.guidance}
-- ${end <= 5 ? 'Cover distinct ideas across the article, focusing on what it says.' : 'Use different supporting examples and later details. Avoid repeating the thesis as a correct answer.'}
+- Keep wording accessible at ${difficulty}. Reward comprehension rather than test-taking shortcuts. A true detail can answer the wrong question. Distinguish author purpose from quoted opinion.
 - ${difficulty === 'A1' || difficulty === 'A2' ? 'Use concrete alternatives of the same kind. Direct wording is fine.' : 'Use believable partial truths, reversed causes or scope mistakes. Never use absolute or overreaching wording as a giveaway. For inference connect clues without changing what was measured, implying causation or inventing motives. Prefer a modest supported conclusion to speculation.'}
-- Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. Aim for similar length (within ${OPTION_LENGTH_TOLERANCE_WORDS} words), no padding.
+- Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. For ordinary items aim for ${design.option} words per option, same grammar, clause count and specificity. Move shared context into the stem. Shorten a conspicuously detailed key. Vocabulary choices may be shorter; preserve quotations verbatim.
 - Use concise explanations and brief distractor rationales. Do not give away another answer in a stem.
 ${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Use verbatim quotes; alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):
 {${end === 10 ? `
-  "proseSummary": {"id":"q10","question":"...","mainIdeas":["...","...","..."],"alternatives":["...","...","..."],"explanation":"..."},` : ''}
+  "proseSummary": {"id":"q10","question":"...","mainIdeas":["...","...","..."],"trueMinorDetails":["...","..."],"distortedClaim":"...","explanation":"..."},` : ''}
   "multipleChoice": [
     {
       "id": "q${start}",
@@ -2086,10 +2089,10 @@ export async function generateSectionedWorksheet(
 
   // Reconcile summary paragraph [BLANK] markers with the answer list so the
   // summary, blanks, and keys always match.
-  const repairedSummary = repairSummary({
+  const repairedSummary = {
     paragraph: summaryPart.summary?.paragraph || '',
-    blanks: Array.isArray(summaryPart.summary?.blanks) ? summaryPart.summary.blanks : [],
-  });
+    blanks: summaryPart.summary?.blanks || [],
+  };
 
   // Only present when requested, so untoggled worksheets stay undefined and the
   // insertion validator stays silent for them.

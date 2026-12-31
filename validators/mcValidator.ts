@@ -843,6 +843,16 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
 
   // ---- Option length parity (word count, relative to the correct option) ----
   fixedMC.forEach((q, i) => {
+    if (isProse(q) && proseKey(q.answer)) {
+      const lengths = q.options.map(opt => opt.trim().split(/\s+/).length);
+      const key = proseKey(q.answer);
+      const delta = lengths.reduce((sum,n,j) => sum + (key.includes('ABCDEF'[j]) ? n : -n),0) / 3;
+      if (Math.abs(delta) > 2) issues.push({
+        type:'rule', section:'mc', severity:'warning',
+        message:`Q10: main ideas average ${Math.abs(delta).toFixed(1)} words ${delta > 0 ? 'longer' : 'shorter'} than distractors. Review for length clues.`,
+      });
+      return;
+    }
     const violations = getOptionLengthViolations(q.options, q.answer);
     for (const violation of violations) {
       const optionLabel = `${violation.words} word${violation.words === 1 ? '' : 's'}`;

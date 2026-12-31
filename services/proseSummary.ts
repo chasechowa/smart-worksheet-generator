@@ -18,8 +18,10 @@ export function proseProblem(q: MCQuestion): string {
 }
 
 // Keep the serialized question compatible with existing worksheets and answer maps.
-export function prepareProse(raw: MCQuestion & {mainIdeas?: string[], alternatives?: string[], introduction?: string, correctAnswers?: string[], distractorIdeas?: string[]}): MCQuestion {
-  const {mainIdeas, alternatives = raw.distractorIdeas, ...rest} = raw;
+export function prepareProse(raw: MCQuestion & {mainIdeas?: string[], trueMinorDetails?: string[], distortedClaim?: string, alternatives?: string[], introduction?: string, correctAnswers?: string[], distractorIdeas?: string[]}): MCQuestion {
+  const {mainIdeas, trueMinorDetails, distortedClaim, alternatives: legacy, ...rest} = raw;
+  const alternatives = Array.isArray(trueMinorDetails) && trueMinorDetails.length === 2 && typeof distortedClaim === 'string' && distortedClaim.trim()
+    ? [...trueMinorDetails, distortedClaim] : legacy ?? raw.distractorIdeas;
   const q: MCQuestion = {...rest, question:raw.question || raw.introduction || 'Which three statements best summarize the passage?', id:'q10', format:'prose-summary', type:'Structure / Function / Synthesis',
     cognitiveLevel:'synthesis', scope:'whole-text', answer:proseKey(raw.answer || raw.correctAnswers)};
   if (Array.isArray(mainIdeas) && Array.isArray(alternatives) && mainIdeas.length === 3 && alternatives.length === 3) {

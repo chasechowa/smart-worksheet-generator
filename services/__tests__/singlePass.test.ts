@@ -1,3 +1,4 @@
+import { extractGaps, readingDesign, readingPlan } from '../readingDesign';
 import { afterEach, expect, it, vi } from 'vitest';
 import { validateMC } from '../../validators/mcValidator';
 import { validateKeys } from '../../validators/keysValidator';
@@ -29,7 +30,14 @@ function simulate(missingBatch = false, mode = 'inline') {
         options: ['Foxes', 'Birds', 'Trees', 'A deliberately much longer alternative here'],
       })),
     } : { summary: { paragraph: article.replace('Foxes', '[BLANK]'), blanks: ['Foxes'] } };
-    if (mode !== 'inline' && 'multipleChoice' in result && start === 6) {
+    if (mode === 'marked') {
+      if (result.summary) result.summary.paragraph = '[[Foxes]] hunt at [[night]]. [[Birds]] eat [[fruit]]. Trees provide [[shelter]] and food.';
+      if (start === 6 && result.multipleChoice) {
+        result.multipleChoice.pop();
+        Object.assign(result, {proseSummary:{question:'Animals use resources.', mainIdeas:['Foxes hunt','Birds eat','Trees provide food'], trueMinorDetails:['At night','Fruit'], distortedClaim:'Insects'}});
+      }
+    }
+    if (mode !== 'marked' && mode !== 'inline' && 'multipleChoice' in result && start === 6) {
       const prose = result.multipleChoice!.pop();
       if (mode === 'separate') Object.assign(result, { proseSummary: prose });
     }
@@ -94,4 +102,31 @@ it.each(['separate','missing','unusable'])('handles Q10 %s without discarding Q1
   expect(data.multipleChoice).toHaveLength(mode === 'unusable' ? 9 : 10);
   const errors = validateMC(data,'B2').issues.filter(i => i.severity === 'error');
   expect(errors.map(i=>i.message)).toEqual(mode === 'unusable' ? ['Expected 10 MC questions, got 9'] : []);
+});
+
+it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s uses marked text and distinct prose roles in three calls', async level => {
+  const calls = simulate(false,'marked');
+  const data = await generateSectionedWorksheet(article,level,config,undefined,options);
+  expect(calls).toHaveLength(3);
+  expect(calls.join(' ')).toContain(readingDesign[level].option);
+  expect(calls.join(' ')).toContain(readingDesign[level].prose);
+  expect(data.keys.summary).toEqual(['Foxes','night','Birds','fruit','shelter']);
+  const q = data.multipleChoice[9];
+  expect(q.answer.split(', ').map(k => q.options['ABCDEF'.indexOf(k)]).sort()).toEqual(['Birds eat','Foxes hunt','Trees provide food']);
+});
+
+it('restores complete objects, articles and gap order', () => {
+  const text = 'He [[turned the offer down]] and began an [[ambitious]] project.';
+  const plain = 'He turned the offer down and began an ambitious project.';
+  const result = extractGaps(text,plain);
+  expect(result.blanks).toEqual(['turned the offer down','ambitious']);
+  expect(extractGaps('a [[ambitious]] plan',plain).paragraph).toBe('an [BLANK] plan');
+  expect(result.paragraph.replace(/\[BLANK\]/g,()=>result.blanks.shift()!)).toBe(plain);
+  expect(extractGaps('An ambitious and [[ambitious]] plan.',plain).blanks).toEqual([]);
+});
+
+it('assigns different material to the B2 inference and evidence pair', () => {
+  const body = Array.from({length:7},(_,i)=> (i+1)+' This is a paragraph with eight or more words.').join('\n\n');
+  expect(readingPlan(body,'B2',1,5).focus).toContain('Q3 → S2');
+  expect(readingPlan(body,'B2',6,10).focus).toContain('Q6 → S7, Q7 → S7');
 });
