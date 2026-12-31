@@ -9,7 +9,7 @@ const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, 
 const article = 'Foxes hunt at night. Birds eat fruit. Trees provide shelter and food.';
 afterEach(() => vi.unstubAllGlobals());
 
-function simulate(missingBatch = false) {
+function simulate(missingBatch = false, mode = 'inline') {
   const requests: string[] = [];
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
@@ -29,6 +29,12 @@ function simulate(missingBatch = false) {
         options: ['Foxes', 'Birds', 'Trees', 'A deliberately much longer alternative here'],
       })),
     } : { summary: { paragraph: article.replace('Foxes', '[BLANK]'), blanks: ['Foxes'] } };
+    if (mode !== 'inline' && 'multipleChoice' in result && start === 6) {
+      const prose = result.multipleChoice!.pop();
+      if (mode === 'separate') Object.assign(result, { proseSummary: prose });
+    }
+    if (prompt.includes('Section: Prose Summary') && mode === 'missing')
+      Object.assign(result, {q10:{introduction:'Animal life',mainIdeas:['a','b','c'],alternatives:['d','e','f']}});
     return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
   });
   return requests;
@@ -79,4 +85,13 @@ it('checks three distinct A–F keys and regenerates Q10', async () => {
   const q = await regenerateMCQuestion(article,'B2','q10',data.multipleChoice,undefined,
     async () => ({multipleChoice:[{...data.multipleChoice[9],answer:'f d a'}]}));
   expect(q.answer).toBe('A, D, F');
+});
+
+it.each(['separate','missing','unusable'])('handles Q10 %s without discarding Q1–9', async mode => {
+  const requests = simulate(false,mode);
+  const data = await generateSectionedWorksheet(article,'B2',config,undefined,options);
+  expect(requests).toHaveLength(mode === 'separate' ? 3 : 4);
+  expect(data.multipleChoice).toHaveLength(mode === 'unusable' ? 9 : 10);
+  const errors = validateMC(data,'B2').issues.filter(i => i.severity === 'error');
+  expect(errors.map(i=>i.message)).toEqual(mode === 'unusable' ? ['Expected 10 MC questions, got 9'] : []);
 });

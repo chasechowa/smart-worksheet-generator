@@ -1145,7 +1145,7 @@ export function buildMCBatchPrompt(article: string, difficulty: Difficulty, star
   const profile = getDifficultyProfile(difficulty);
   const fullBlueprint = buildLevelMCBlueprint(difficulty);
   const prose = end === 10 ? `
-Q10 ONLY — Prose Summary. Use this object INSTEAD of the single-choice schema:
+Prose Summary instructions for q10:
 {"id":"q10","question":"One introductory sentence framing the whole text","mainIdeas":["...","...","..."],"alternatives":["...","...","..."],"explanation":"Briefly distinguish main points from details without letters."}
 Write three different essential ideas that together outline the whole article. Do not give away the answers in the introduction.
 Use two true but minor examples and one plausible distortion. Match style and length. No letters, no numbering.
@@ -1160,7 +1160,8 @@ ${({A1:'Use very short familiar sentences about key people and actions.',A2:'Use
 ${buildSectionPromptHeader(article, difficulty, `Multiple choice questions q${start}-q${end}`)}
 ${formatAnalysisMap(analysis)}
 
-Generate ONLY questions q${start} through q${end}. Do not generate other question ids.
+Generate ONLY questions q${start} through q${end}. ${end === 10 ? 'Return ONE JSON object with TWO required fields. Write proseSummary FIRST for q10, then multipleChoice for q6,q7,q8,q9 only.' : 'Do not generate other question ids.'}
+${prose}
 
 For Q1–Q9 only:
 - Use different evidence for each task except a linked pair. Each wrong answer should reflect a plausible misreading of a real detail, not an invented motive.
@@ -1178,8 +1179,9 @@ Quality rules:
 ${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Use verbatim quotes; alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
-Single-choice schema (Q1–Q9 only):
-{
+Output schema (repeat the single-choice object for each requested single-choice id):
+{${end === 10 ? `
+  "proseSummary": {"id":"q10","question":"...","mainIdeas":["...","...","..."],"alternatives":["...","...","..."],"explanation":"..."},` : ''}
   "multipleChoice": [
     {
       "id": "q${start}",
@@ -1197,7 +1199,6 @@ Single-choice schema (Q1–Q9 only):
     }
   ]
 }
-${prose}
 `;
 }
 
@@ -1478,6 +1479,8 @@ interface SummaryBlankTarget {
 }
 
 export interface MCSectionResponse {
+  proseSummary?: MCQuestion;
+  q10?: MCQuestion;
   multipleChoice?: MCQuestion[];
 }
 
@@ -1825,7 +1828,7 @@ export async function regenerateMCQuestion(
   questionId: string,
   questions: MCQuestion[],
   onProgress?: (message: string) => void,
-  generate?: (prompt: string) => Promise<{ multipleChoice?: MCQuestion[] }>,
+  generate?: (prompt: string) => Promise<MCSectionResponse>,
 ): Promise<MCQuestion> {
   const existing = questions.find(question => question.id === questionId);
   if (!existing) throw new Error(`Question ${questionId} is not part of this worksheet.`);
@@ -1843,7 +1846,8 @@ export async function regenerateMCQuestion(
   for (let attempt = 1; attempt <= 3; attempt++) {
     onProgress?.(`Regenerating ${questionId} (attempt ${attempt}/3)…`);
     const response = await generateFn(`${basePrompt}${correction}`);
-    const raw = Array.isArray(response?.multipleChoice) ? response.multipleChoice[0] : null;
+    const raw = (questionId === 'q10' && (response?.proseSummary || response?.q10)) ||
+      (Array.isArray(response?.multipleChoice) ? response.multipleChoice[0] : null);
     if (raw) {
       const candidate = questionId === 'q10' ? prepareProse(raw) : { ...raw, id: questionId };
       const reasons = isRegeneratedMCQuestionAcceptable(candidate, existing, difficulty, questions);
@@ -1906,9 +1910,38 @@ async function generateCompleteMCSection(
     buildMCBatchPrompt(article, difficulty, start, end, analysis), aiConfig, onProgress,
   );
   const results = await Promise.allSettled([generateBatch(1, 5), generateBatch(6, 10)]);
-  const multipleChoice = results.flatMap(r => r.status === 'fulfilled' && Array.isArray(r.value?.multipleChoice)
-    ? r.value.multipleChoice.filter(Boolean).map(q => String(q.id).trim().toLowerCase() === 'q10' ? prepareProse(q) : q)
-      .filter(q => typeof q.question === 'string' && (q.format === 'prose-summary' ? !proseProblem(q) : Array.isArray(q.options))) : []);
+  const multipleChoice: MCQuestion[] = [];
+  let prose: MCQuestion | undefined;
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue;
+    const part = result.value;
+    const rows = Array.isArray(part?.multipleChoice) ? part.multipleChoice : [];
+    for (const row of rows) {
+      if (!row) continue;
+      const id = String(row.id).trim().toLowerCase();
+      if (id === 'q10' || id === '10' || 'mainIdeas' in Object(row)) {
+        const candidate = prepareProse(row);
+        if (!proseProblem(candidate)) prose = candidate;
+      } else if (/^q[1-9]$/.test(id) && typeof row.question === 'string' && Array.isArray(row.options)) {
+        multipleChoice.push({...row, id});
+      }
+    }
+    const separate = part?.proseSummary || part?.q10;
+    if (separate) {
+      const candidate = prepareProse(separate);
+      if (!proseProblem(candidate)) prose = candidate;
+    }
+  }
+  // Missing content only: never re-run either half for quality or metadata.
+  if (!prose && results[1].status === 'fulfilled' && multipleChoice.some(q => /^q[6-9]$/.test(q.id))) {
+    try {
+      const extra = await generateJSONSection<MCSectionResponse & MCQuestion>(
+        'Completing Prose Summary', buildMCBatchPrompt(article, difficulty, 10, 10), aiConfig, onProgress, undefined, 0);
+      const candidate = prepareProse(extra.proseSummary || extra.q10 || extra.multipleChoice?.[0] || extra);
+      if (!proseProblem(candidate)) prose = candidate;
+    } catch { /* Keep the nine usable questions and report the missing slot. */ }
+  }
+  if (prose) multipleChoice.push(prose);
   const failure = results.find(r => r.status === 'rejected');
   if (!multipleChoice.length && failure?.status === 'rejected') throw failure.reason;
   return { multipleChoice };

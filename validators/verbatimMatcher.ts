@@ -232,13 +232,15 @@ export function findVerbatimMatch(answer: string, article: string): VerbatimResu
     // Found contiguous substring. Now check word boundaries in the
     // boundary-normalized version (which retains sentence punctuation).
     const boundaryAnswer = normalizeForBoundary(answer);
-    const boundaryIdx = boundaryArticle.indexOf(boundaryAnswer);
+    let boundaryIdx = boundaryArticle.indexOf(boundaryAnswer);
 
     let boundaryPreserved = false;
-    if (boundaryIdx >= 0) {
+    while (boundaryAnswer && boundaryIdx >= 0) {
       const beforeOk = isWordBoundary(boundaryArticle, boundaryIdx - 1);
       const afterOk = isWordBoundary(boundaryArticle, boundaryIdx + boundaryAnswer.length);
       boundaryPreserved = beforeOk && afterOk;
+      if (boundaryPreserved) break;
+      boundaryIdx = boundaryArticle.indexOf(boundaryAnswer, boundaryIdx + 1);
     }
 
     // Map back to original article for matchedText / context

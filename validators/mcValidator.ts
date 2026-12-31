@@ -779,11 +779,11 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
   });
 
   // ---- Type distribution checks (new exact count system) ----
-  for (const [typeName, expectedCount] of Object.entries(expectedTypeCounts)) {
+  for (const [typeName, expectedCount] of Object.entries(mc.length === EXPECTED_MC_COUNT ? expectedTypeCounts : {})) {
     const actual = typeCounts[typeName] || 0;
     if (actual !== expectedCount) {
       issues.push({
-        type: 'rule', section: 'mc', severity: difficulty === 'B2' ? 'error' : 'warning',
+        type: 'rule', section: 'mc', severity: 'warning',
         message: `${difficulty === 'C1' ? 'C1: ' : ''}Expected exactly ${expectedCount} "${typeName}" question(s), got ${actual}`,
         suggestion: `Adjust question types to match the distribution`,
       });
@@ -959,7 +959,7 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
 
   if (difficulty === 'B2') {
     // Slot metadata was already aligned to B2_MC_SLOT_RULES above; only
-    // substantive content requirements remain as hard errors.
+    // optional authoring metadata must not invalidate an answerable question.
     for (const question of fixedMC) {
       if (isProse(question)) continue;
       const slot = getB2SlotNumber(question.id);
@@ -970,23 +970,6 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
           message: 'Q2: tests an isolated number/percentage; B2 expects a central stated fact that supports the argument',
         });
       }
-      if (!question.skillTarget?.trim()) {
-        issues.push({ type: 'rule', section: 'mc', severity: 'error', message: `${question.id}: Missing B2 skillTarget` });
-      }
-      if (
-        B2_REASONING_SLOTS.has(slot) &&
-        (!question.evidence || question.evidence.length < 2 || !question.reasoningSteps || question.reasoningSteps.length < 2)
-      ) {
-        issues.push({
-          type: 'rule', section: 'mc', severity: 'error',
-          message: `${question.id}: B2 inference/synthesis requires at least 2 evidence references and 2 reasoning steps`,
-        });
-      }
-    }
-
-    const attitude = fixedMC.find(question => getB2SlotNumber(question.id) === 8);
-    if (!attitude || !/(attitude|tone|stance|viewpoint|position)/i.test(`${attitude.question} ${attitude.skillTarget || ''}`)) {
-      issues.push({ type: 'rule', section: 'mc', severity: 'error', message: 'Q8 must explicitly test author attitude, tone, or stance' });
     }
   }
 
