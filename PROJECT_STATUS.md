@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | Q10 已上线 |
-| DEPLOY | idle | — | — | main 74a1592a |
+| LOGIC-PDF | idle | Codex | — | Q10 修复已上线 |
+| DEPLOY | idle | — | — | main 1f3ec82d |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+生产 `1f3ec82d` / `e7aa363` / `index-DTo8uATC.js`。第二批优先返回 proseSummary，兼容内嵌 Q10。缺失时单独补一次。旧标注不再阻断。以下历史。
 
 生产 `74a1592a`，源码 `4c841a2`，JS `index-CY4mIOi9.js`。A1–C1 新卷 Q10 固定六选三（2/1/0），沿用第二批请求，旧卷四选一兼容。优化 Q1–9 分段取材和 Summary 重复宾语。以下为历史版本。
 
@@ -69,6 +71,8 @@
 
 ## 5. Git 状态
 
+- e7aa363 已推送。
+
 - `4c841a2` 已推送，回滚 `c4889c8`，前版 CF `be082632`。
 
 - 2026-12-31 main 基线 `8db3abb`，功能 `dadeb78`，已推送。
@@ -101,6 +105,8 @@
 - 代理顺序：用户自定义 → `https://api.comprequiz.chao.asia` → `https://smart-worksheet-proxy.saberking8.workers.dev` → 直连。
 
 ## 7. 本次验证
+
+- 290/290、tsc、build、模拟 Edge HTML/PDF 通过。用户样本仅剩真实缺题，补题副本无相关错误。未调用真实 DSF。
 
 - Q10 287/287、tsc、build 通过。本地模拟 Edge 互动与 HTML 导出 2/2，A4 PDF 输出；线上 HTTP 200 资源一致，未调用真实 DSF。
 
@@ -260,3 +266,6 @@
 | 2026-12-31 | 指定文件暂存、检查并提交 4c841a2 | Q10 与 Summary，287/287 |
 | 2026-12-31 | CF main 74a1592a | https://comprequiz.chao.asia/ 200 index-CY4mIOi9.js，Edge 无页面错误 |
 | 2026-12-31 | push origin main | c4889c8..4c841a2 成功 |
+| 2026-12-31 | 22d8b4d 已同步 | 修复实测 Q10 缺失和旧校验 |
+| 2026-12-31 | 暂存提交 e7aa363、push main 成功 | Q10 修复及旧规则清理 |
+| 2026-12-31 | CF main 1f3ec82d | https://comprequiz.chao.asia/ HTTP 200 index-DTo8uATC.js |
