@@ -8,6 +8,7 @@ const MARKER_RE = /\[([1-4])\]/g;
 
 /** Expected word-count band for the extra sentence, per level. */
 const SENTENCE_WORD_BANDS: Record<Difficulty, [number, number]> = {
+  A1: [3, 10],
   A2: [5, 16],
   B1: [8, 20],
   B2: [10, 25],

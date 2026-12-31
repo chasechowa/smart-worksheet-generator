@@ -21,6 +21,11 @@ export interface ExpansionLevelRule {
 const BASE_FUNCTIONS = ['addition', 'contrast', 'cause', 'result', 'time'];
 
 export const EXPANSION_LEVEL_RULES: Record<Difficulty, ExpansionLevelRule> = {
+  A1: {
+    factWords: [3, 9], continuationWords: [3, 9],
+    functions: ['addition', 'contrast', 'result'], examples: 'and, but, so',
+    syntax: 'short subject-verb clauses with familiar words',
+  },
   A2: {
     factWords: [6, 16],
     continuationWords: [6, 14],

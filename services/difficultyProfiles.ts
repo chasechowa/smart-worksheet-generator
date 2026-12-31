@@ -12,8 +12,91 @@ import type { Difficulty, DifficultyProfile, DifficultyProfiles } from '../types
 
 const PROFILES: DifficultyProfiles = {
   // =========================================================================
-  // A2 — Elementary
+  // A1 — Beginner
   // =========================================================================
+  A1: {
+    level: 'A1',
+    label: 'A1 — Beginner',
+    learnerDescription:
+      'Learner understands very basic sentences and common expressions. Can read short, simple texts with high-frequency vocabulary. Can find specific, predictable information in simple everyday material.',
+
+    vocabulary: {
+      cefrTargetRange: ['A1', 'A1'],
+      maxAboveLevelRatio: 0.1,
+      preferHighFrequencyTopN: 1000,
+      academicWordList: false,
+      maxLowFrequencyWords: 2,
+      guidance:
+        'Use ONLY high-frequency A1 vocabulary. Prefer familiar concrete words. ' +
+        'No academic or technical vocabulary. No idioms. No phrasal verbs with non-literal meanings. ' +
+        'Prefer words from the top 1000 most frequent English word families.',
+    },
+
+    sentence: {
+      avgSentenceLength: [5, 9],
+      maxClauseDepth: 0,
+      allowedConstructions: ['simple', 'compound'],
+      passiveVoice: 'avoid',
+      readabilityGrade: [2, 4],
+      guidance:
+        'Sentences must average 5–9 words. Use ONLY simple and compound constructions ' +
+        '(subject-verb, subject-verb + and/but/or + subject-verb). No subordinating conjunctions ' +
+        '(before, after, because, if, when, although) except in the syntax section. ' +
+        'NO passive voice. Each sentence should express one clear idea.',
+    },
+
+    summary: {
+      maxBlankWords: 1,
+      paraphraseDegree: 'verbatim-phrases',
+      guidance:
+        'Each blank must be exactly 1 word — a single high-frequency noun, verb, or adjective directly copied from the article. ' +
+        'The summary paragraph must be short (4–6 sentences) using only simple sentence structures. ' +
+        'Blanks should test basic comprehension of key facts only.',
+    },
+
+    mcQuestions: {
+      distractorPlausibility: 'obvious',
+      inferenceSteps: [0, 0],
+      questionStemComplexity: 'simple',
+      paraphraseRequired: false,
+      negativeQuestions: false,
+      cognitiveRatios: { retrieval: 1, inference: 0, synthesis: 0 },
+      maxRetrievalQuestions: 10,
+      minInferenceQuestions: 0,
+      minSynthesisQuestions: 0,
+      guidance:
+        'Questions test LITERAL COMPREHENSION only — the answer is stated directly in the text. ' +
+        'Use concrete alternatives from the same category, clearly ruled out by the text. ' +
+        'Question stems use the simplest structure: "What is X?", "Where does Y happen?", "Who does Z?". ' +
+        'No inference. No "EXCEPT" or "NOT" questions. No paraphrasing required — answer phrases match the text exactly. ' +
+        'Main Idea questions can ask "What is the passage about?" with a very clear correct answer.',
+    },
+
+    syntax: {
+      sentenceWordRange: [5, 12],
+      targetClauseTypes: ['coordinate'],
+      decompositionDetail: 'basic',
+      guidance:
+        'Select 2 relatively short sentences (5–12 words) with clear grammatical structure. ' +
+        'Prioritize sentences with coordinating conjunctions (and, but, or) joining two simple clauses. ' +
+        'The model decomposition should split at the conjunction into 2 simple sentences. ' +
+        'No relative clauses, no adverbial clauses, no subordination.',
+    },
+
+    writing: {
+      expansionOutput: 'one short sentence using the conjunction',
+      conjunctionCategories: ['additive', 'adversative'],
+      conjunctionExamples: ['and', 'but', 'or', 'so'],
+      qaComplexity: 'recall',
+      criticalThinkingType: 'personal-response',
+      expectedWritingOutput: '2–3 short sentences',
+      guidance:
+        'Expansion: use ONLY basic conjunctions (and, but, or, so). Model expanded sentence should be a single simple compound sentence. ' +
+        'Keywords: 5 single high-frequency words directly from the article. ' +
+        'Q&A: factual recall questions only — answers are found directly in the text. ' +
+        'Critical Thinking: simple personal-response prompt (e.g., "Do you agree? Why or why not?").',
+    },
+  },
   A2: {
     level: 'A2',
     label: 'A2 — Elementary',
@@ -65,11 +148,10 @@ const PROFILES: DifficultyProfiles = {
       minInferenceQuestions: 1,
       minSynthesisQuestions: 0,
       guidance:
-        'Questions test LITERAL COMPREHENSION only — the answer is stated directly in the text. ' +
-        'Distractors must be OBVIOUSLY wrong (contradict the text, mention things not in the text, or wildly misinterpret). ' +
+        'Use simple details, event order and a clear one-step inference. Choose related alternatives. ' +
         'Question stems use the simplest structure: "What is X?", "Where does Y happen?", "Who does Z?". ' +
-        'No inference. No "EXCEPT" or "NOT" questions. No paraphrasing required — answer phrases match the text exactly. ' +
-        'Main Idea questions can ask "What is the passage about?" with a very clear correct answer.',
+        'Avoid negative questions. ' +
+        'Use a simple topic question.',
     },
 
     syntax: {
@@ -225,7 +307,7 @@ const PROFILES: DifficultyProfiles = {
       maxBlankWords: 3,
       paraphraseDegree: 'moderate-paraphrase',
       guidance:
-        'Each blank is 1–3 words — exact verbatim phrases from the article. ' +
+        'Prefer 1–3 words, up to 5 for a complete expression — exact verbatim phrases from the article. ' +
         'The summary should be a coherent 6–9 sentence paragraph using a mix of sentence types. ' +
         'Blanks test comprehension of main ideas, supporting details, and logical relationships. ' +
         'The summary should paraphrase the article\'s structure while keeping blank answers as verbatim extracts.',
@@ -322,7 +404,7 @@ const PROFILES: DifficultyProfiles = {
       maxBlankWords: 3,
       paraphraseDegree: 'moderate-paraphrase',
       guidance:
-        'Each blank is 1–3 words — exact verbatim phrases from the article. ' +
+        'Prefer 1–3 words, up to 5 for a complete expression — exact verbatim phrases from the article. ' +
         'The summary should be a sophisticated 7–10 sentence paragraph demonstrating advanced synthesis. ' +
         'Blanks test comprehension of nuanced ideas, implicit relationships, and abstract concepts. ' +
         'The summary should restructure the article\'s argument while keeping blank answers as precise verbatim extracts.',
@@ -339,19 +421,13 @@ const PROFILES: DifficultyProfiles = {
       minInferenceQuestions: 4,
       minSynthesisQuestions: 5,
       minInferenceSteps: 3,
-      counterfactualRequired: true,
+      counterfactualRequired: false,
       vocabLevel: 'C1-C2 academic',
       paraphraseStrict: true,
       guidance:
-        'C1 ADVANCED LEVEL — questions must feel like IELTS 8.0+ / TOEFL 28+ / SAT 700+ difficulty. ' +
-        'Distractors must be INDISTINGUISHABLE from correct answer on first read — only close re-reading reveals the flaw. ' +
-        'Every Inference question requires 3–5 reasoning steps across paragraphs. ' +
-        'Vocabulary options: ALL 4 must be C1/C2 academic words (e.g., "recrudescence" not "return"). ' +
-        'Correct answers NEVER reuse passage wording — strict paraphrase gate enforced. ' +
-        'At least 1 question requires COUNTERFACTUAL reasoning. ' +
-        'Structure/Function must analyze rhetorical STRATEGY, not just purpose. ' +
-        'Evidence pairs: evidence must DIRECTLY prove the claim, not just be topic-adjacent. ' +
-        'Question stems use complex academic phrasing with embedded clauses.',
+        'C1 ADVANCED LEVEL: test qualifications, tensions and assumptions across paragraphs. ' +
+        'Use close alternatives with subtle differences in scope or evidence. Keep stems clear. ' +
+        'Distinguish observation from causation and author views from reported opinions.',
     },
 
     syntax: {

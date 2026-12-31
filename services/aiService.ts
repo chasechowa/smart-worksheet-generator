@@ -292,6 +292,11 @@ function buildMCExamples(difficulty: Difficulty): string {
 }
 
 function buildLevelMCBlueprint(difficulty: Difficulty): string {
+  if (difficulty === 'A1') {
+    return 'A1 QUESTION BLUEPRINT: all retrieval. Short who/what/where questions.\n' +
+      ['topic','person','place','action','object','event','description','time','familiar word','final fact']
+        .map((focus,i) => `- Q${i+1} ${i===0?'Main Idea':i===8?'Vocabulary in Context':'Literal Comprehension'}: ${focus} if present, otherwise another explicit detail.`).join('\n');
+  }
   if (difficulty === 'A2') {
     return `
     A2 QUESTION BLUEPRINT (EXACT - FOLLOW THESE 10 SLOTS):
@@ -344,9 +349,9 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
     - Q3 Inference, cognitiveLevel: inference. Test hidden meaning within one paragraph; the answer must not be stated verbatim.
     - Q4 Inference, cognitiveLevel: inference. Require connecting evidence from two different parts of the article.
     - Q5 Inference, cognitiveLevel: synthesis. Test an unstated assumption, limitation, or likely consequence.
-    - Q6 Evidence Reasoning, cognitiveLevel: inference. Claim question; link it to Q7 with evidencePairLink.
+    - Q6 Evidence Reasoning, cognitiveLevel: inference. Choose a secondary claim, not the central thesis; link it to Q7 with evidencePairLink.
     - Q7 Evidence Reasoning, cognitiveLevel: inference. Evidence question for Q6; options must be short verbatim quotations of similar length; the three wrong quotations must support a different claim or be true but irrelevant, never the same claim.
-    - Q8 Structure / Function / Synthesis, cognitiveLevel: synthesis. ALWAYS test the author's attitude, tone, stance, or a change in stance: quote or name at least one specific wording signal in the stem and ask what it reveals about the stance.
+    - Q8 Structure / Function / Synthesis, cognitiveLevel: synthesis. For factual prose use perspective or purpose. Otherwise test the author's attitude, tone, stance, or a change in stance: quote or name at least one specific wording signal in the stem and ask what it reveals about the stance.
     - Q9 Vocabulary in Context, cognitiveLevel: inference. Target a B2 academic/polysemous word or phrase.
     - Q10 Structure / Function / Synthesis, cognitiveLevel: synthesis. Test author purpose, paragraph function, argumentative structure, or why evidence is included.
 
@@ -366,9 +371,9 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
     - Q3 Inference, cognitiveLevel: inference. Ask about an unstated implication, limitation, or tension in the author's argument.
     - Q4 Evidence Reasoning, cognitiveLevel: inference. Claim question; link it to Q5 with evidencePairLink.
     - Q5 Evidence Reasoning, cognitiveLevel: inference. Evidence question for Q4; options must be short verbatim quotations.
-    - Q6 Inference, cognitiveLevel: synthesis. Require counterfactual reasoning ("if X had not happened...").
+    - Q6 Inference, cognitiveLevel: synthesis. Infer a limitation or qualified stance from contrasting evidence. Avoid speculative predictions.
     - Q7 Structure / Function / Synthesis, cognitiveLevel: synthesis. Test rhetorical strategy or argumentative function, not topic recall.
-    - Q8 Vocabulary in Context, cognitiveLevel: inference. Target an abstract, academic, or context-dependent word/phrase; all 4 options must be C1/C2-level.
+    - Q8 Vocabulary in Context, cognitiveLevel: inference. Target an abstract, academic, or context-dependent word/phrase; use precise contextual alternatives.
     - Q9 Inference, cognitiveLevel: synthesis. Require evaluating how two details interact.
     - Q10 Structure / Function / Synthesis, cognitiveLevel: synthesis. Ask about transfer, application, or a constraint implied by the article.
 
@@ -903,56 +908,15 @@ ${formatAnalysisMap(analysis)}
 
 Create:
 1. A concise worksheet title.
-2. articleSnippet: about 150-220 words copied verbatim from the beginning or core of the article.
-3. summary.paragraph: ONE coherent paragraph summarizing the article. It MUST contain inline [BLANK] markers. A [BLANK] is the literal text [BLANK] (both square brackets + the word BLANK). Each [BLANK] replaces exactly one answer phrase from the article.
-4. summary.blanks: an array of answer strings, in the SAME left-to-right order as the [BLANK] markers. blanks[i] is the exact phrase you removed from the paragraph to create the i-th [BLANK].
-${difficulty === 'B2' ? `5. summary.blankTargets: EXACTLY five objects, aligned with summary.blanks, using each role exactly once:
-   central-concept, cause-or-mechanism, key-development, contrast-or-limitation, result-or-conclusion.
-   Each object contains answer, role, and sourceArea. Use at least three different sourceArea labels.` : ''}
-
-CRITICAL RULES for summary:
-- Use the literal token [BLANK] — do NOT use underscores (____), parentheses, or a chevron. Never number the blanks (no [BLANK1], no "blank 1").
-- Choose a specific high-value phrase from the article for each blank, then remove that phrase from the paragraph and put [BLANK] exactly where it was. Blanks must be verbatim extracts from the article (per the word-count guidance below).
-- The paragraph must read naturally with the blanks; blanks[i] must be the exact text that was replaced.
-${difficulty === 'B2' ? `- Cover the article's whole argument, not only its opening. The five blanks must test five different information functions.
-- Draw answers from at least three different paragraphs or widely separated information regions.
-- Put no more than two [BLANK] tokens in one sentence.` : ''}
-
-Example of the required style:
-  "paragraph": "[BLANK] improves memory, while [BLANK] reduces focus. Researchers also connect [BLANK] with learning, [BLANK] with recovery, and [BLANK] with performance.",
-  "blanks": ["answer1", "answer2", "answer3", "answer4", "answer5"]
-
-BEFORE RETURNING: count the [BLANK] tokens inside summary.paragraph. There MUST be EXACTLY 5 tokens and EXACTLY 5 entries in summary.blanks (one [BLANK] per answer, no more, no fewer). If either count is not 5, fix it before returning.
-
-Difficulty guidance:
-- Summary blank max words: ${profile.summary.maxBlankWords}
-- Paraphrase degree: ${profile.summary.paraphraseDegree}
+2. Write one coherent summary covering the whole article. Aim for ${({A1:'40-60',A2:'60-90',B1:'90-120',B2:'110-150',C1:'120-170'})[difficulty]} words, shorter for short texts.
+3. Replace exactly five distinct complete expressions with literal [BLANK] markers. Copy each answer verbatim from the article, in gap order. Read the completed sentence for grammar. Never cut off a phrase.
+4. Spread gaps across the text. Prefer ${({A1:'people, things, familiar actions',A2:'events, simple reasons and results',B1:'main ideas and processes',B2:'mechanisms, contrasts and conclusions',C1:'arguments, qualifications and implications'})[difficulty]}. Adapt to genre. Avoid lists of examples.
 - ${profile.summary.guidance}
-
-JSON schema:
-{
-  "title": "Worksheet title",
-  "articleSnippet": "verbatim article excerpt",
-  "summary": {
-    "paragraph": "Summary sentence with [BLANK] ... one [BLANK] per answer, in order.",
-    "blanks": ["answer1", "answer2", "answer3", "answer4", "answer5"]${difficulty === 'B2' ? `,
-    "blankTargets": [
-      { "answer": "answer1", "role": "central-concept", "sourceArea": "P1" },
-      { "answer": "answer2", "role": "cause-or-mechanism", "sourceArea": "P2" },
-      { "answer": "answer3", "role": "key-development", "sourceArea": "P3" },
-      { "answer": "answer4", "role": "contrast-or-limitation", "sourceArea": "P4" },
-      { "answer": "answer5", "role": "result-or-conclusion", "sourceArea": "P5" }
-    ]` : ''}
-  }
-}
+- Prefer up to ${profile.summary.maxBlankWords} words per answer. Keep a complete phrase if needed.
+Return {"title":"...","summary":{"paragraph":"...","blanks":["...","...","...","...","..."]}}
 `;
 }
 
-// DeepSeek sometimes writes a coherent summary but omits the [BLANK] markers
-// (or leaves some answers un-blanked). This repair reconciles the paragraph
-// with the answer list: it injects each answer verbatim into the paragraph as
-// [BLANK], then trims the answer list to the final [BLANK] count so the
-// summary, blanks, and keys always line up.
 export function repairSummary(input: { paragraph: string; blanks: string[] }): { paragraph: string; blanks: string[] } {
   let paragraph = (input.paragraph || '').replace(/\[BLANK\d*\]/gi, '[BLANK]');
   const blanks = (Array.isArray(input.blanks) ? input.blanks : [])
@@ -965,7 +929,8 @@ export function repairSummary(input: { paragraph: string; blanks: string[] }): {
   while (blankCount < blanks.length) {
     const answer = blanks[blankCount];
     if (!answer) break;
-    const idx = paragraph.indexOf(answer);
+    // Only append gaps after the existing ones so the key order cannot shift.
+    const idx = paragraph.indexOf(answer, paragraph.lastIndexOf('[BLANK]') + (blankCount ? 7 : 0));
     if (idx === -1) break; // answer not present verbatim; can't safely place it
     paragraph = paragraph.slice(0, idx) + '[BLANK]' + paragraph.slice(idx + answer.length);
     blankCount++;
@@ -1014,7 +979,12 @@ export function ensureFiveBlanks(
   }
 
   if (entries.length >= target) {
-    return { paragraph: text, blanks: entries.map(entry => entry.answer) };
+    let index = 0;
+    const restored = text.replace(/\[BLANK\]/g, marker => {
+      const entry = entries[index++];
+      return index <= target || !entry ? marker : entry.answer;
+    });
+    return { paragraph: restored, blanks: entries.slice(0, target).map(entry => entry.answer) };
   }
 
   const normalizedArticle = article.toLocaleLowerCase().replace(/\s+/g, ' ');
@@ -1037,9 +1007,9 @@ export function ensureFiveBlanks(
       const key = phrase.toLocaleLowerCase();
       if (!key || used.has(key)) continue;
       const parts = key.split(' ').filter(Boolean);
-      if (!parts.some(part => !SUMMARY_STOPWORDS.has(part))) continue; // must carry content
+      if (SUMMARY_STOPWORDS.has(parts[parts.length - 1]) || /[^a-z' -]/.test(key)) continue; // must carry content
       if (!normalizedArticle.includes(key)) continue;                 // must be verbatim in the article
-      filler.push({ index: start, length: phrase.length, answer: phrase });
+      filler.push({ index: start, length: end - start, answer: phrase });
       used.add(key);
     }
   }
@@ -1145,33 +1115,8 @@ async function generateCompleteSummarySection(
 ): Promise<SummarySectionResponse> {
   const profile = getDifficultyProfile(difficulty);
   const basePrompt = buildSummarySectionPrompt(article, difficulty, analysis);
-  let lastResult: SummarySectionResponse | null = null;
-
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const correction = attempt === 1
-      ? ''
-      : `\nRETRY CORRECTION: Your previous summary failed validation. Return exactly five distinct [BLANK] tokens and five non-empty verbatim answers. Count both arrays before responding.`;
-    lastResult = await generateJSONSection<SummarySectionResponse>(
-      attempt === 1 ? 'Generating summary' : `Regenerating incomplete summary (${attempt}/3)`,
-      basePrompt + correction,
-      aiConfig,
-      onProgress,
-    );
-    const repaired = repairSummary({
-      paragraph: lastResult.summary?.paragraph || '',
-      blanks: Array.isArray(lastResult.summary?.blanks) ? lastResult.summary.blanks : [],
-    });
-    const blankTargets = Array.isArray(lastResult.summary?.blankTargets) ? lastResult.summary.blankTargets : undefined;
-    if (isCompleteSummary(repaired, article, profile.summary.maxBlankWords, difficulty === 'B2' ? blankTargets : undefined)) {
-      return { ...lastResult, summary: repaired };
-    }
-  }
-
-  // Best-effort: return the last repaired summary instead of failing the whole
-  // generation. repairSummary already reconciles the [BLANK] markers with the
-  // answer list, so counts stay consistent; remaining quality issues surface as
-  // warnings in the validation panel rather than blocking the worksheet.
-  if (lastResult) {
+  const lastResult = await generateJSONSection<SummarySectionResponse>('Generating summary', basePrompt, aiConfig, onProgress);
+  if (lastResult?.summary?.paragraph) {
     const repaired = repairSummary({
       paragraph: lastResult.summary?.paragraph || '',
       blanks: Array.isArray(lastResult.summary?.blanks) ? lastResult.summary.blanks : [],
@@ -1181,18 +1126,16 @@ async function generateCompleteSummarySection(
     const filled = ensureFiveBlanks(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
     return { ...lastResult, summary: filled };
   }
-  throw new Error('Summary generation returned no usable result. Please retry or switch to DeepSeek V4 Pro.');
+  throw new Error('Summary generation returned no usable result. Please check the article.');
 }
 
 export function buildMCBatchPrompt(article: string, difficulty: Difficulty, start: number, end: number, analysis?: ArticleAnalysisMap | null): string {
   const profile = getDifficultyProfile(difficulty);
   const fullBlueprint = buildLevelMCBlueprint(difficulty);
-  const requestedBlueprint = difficulty === 'B2'
-    ? fullBlueprint.split('\n').filter(line => {
+  const requestedBlueprint = fullBlueprint.split('\n').filter(line => {
         const match = line.match(/- Q(\d+)/);
         return !match || (Number(match[1]) >= start && Number(match[1]) <= end);
-      }).join('\n')
-    : fullBlueprint;
+      }).join('\n');
   return `
 ${buildSectionPromptHeader(article, difficulty, `Multiple choice questions q${start}-q${end}`)}
 ${formatAnalysisMap(analysis)}
@@ -1204,28 +1147,12 @@ ${requestedBlueprint}
 
 Quality rules:
 - ${profile.mcQuestions.guidance}
-- Correct answers must be text-supported and paraphrased unless the slot is Vocabulary in Context or Evidence Reasoning quotes.
-- Every question needs: id, type, cognitiveLevel, question, options, answer, explanation.
-- Every wrong option needs distractor metadata with one permitted misreading pattern and a concise rationale.
-- Distractors must be plausible text-based misreadings. Never use absolute or overreaching wording (always, never, only, all, completely, prove, most important) and never an off-topic option the article does not discuss.
-- Evidence-question quotations: all four options must be verbatim article quotations of similar length (within 2 words); the three wrong quotations must support a different claim or be true but irrelevant — they must not also support the claim.
-- Q8: do not use a generic "What is the author's attitude?" stem; quote or name at least one specific wording signal and ask what it reveals about the author's stance.
-- For B2 inference/synthesis items, include evidence[] with at least two short references and reasoningSteps[] with at least two real reasoning steps.
-- For every B2 item include skillTarget and scope (single-paragraph, cross-paragraph, or whole-text).
-- Vary the position of the correct answer across the ten items: rotate the correct option so the key is not a predictable pattern, and never place the correct answer in the same position more than three times.
-- A B2 item labelled inference must not be answerable by locating one sentence or matching keywords.
-- Q8 must explicitly assess author attitude/tone/stance and cite at least two wording signals.
-- options must be an array of exactly four raw option texts. No A/B/C/D prefixes.
-- answer must be one letter: A, B, C, or D.
-- OPTION-LENGTH BALANCE (ALL LEVELS, word count): the correct option and the three distractors must be close in word count. Every wrong option must be within ${OPTION_LENGTH_TOLERANCE_WORDS} words of the correct option — for example, if the correct option has 1 word, every distractor must have 1-${1 + OPTION_LENGTH_TOLERANCE_WORDS} words; if it has 4 words, every distractor must have ${Math.max(1, 4 - OPTION_LENGTH_TOLERANCE_WORDS)}-${4 + OPTION_LENGTH_TOLERANCE_WORDS} words. Do not let the correct answer stand out as the longest option, and never pad a distractor with filler just to reach the length.
-- Evidence-quote questions: write four quotations with nearly equal word counts (the correct quotation must not be noticeably longer than the distractors).
-- For C1 Inference and Structure / Function / Synthesis questions, include evidence[] with at least 2 references and reasoningSteps[] with at least 2 steps.
-- For C1 Vocabulary in Context, do not use the stem "In paragraph X, the word...". Use an analytical stem such as "The author's use of 'X' primarily frames..." or "Within the argument, 'X' most nearly conveys...".
-- For Evidence Reasoning pairs, include matching evidencePairLink fields.
-- For evidence quote questions, options should be short verbatim quotations from the article.
-- Keep explanations concise: 1 sentence each.
-- Keep evidence references short: paragraph/sentence labels or short quoted fragments, not long copied passages.
-- Before returning JSON, silently count the words in each option of every question. Rewrite any wrong option that differs from the correct option's word count by more than ${OPTION_LENGTH_TOLERANCE_WORDS} words.
+- ${end <= 5 ? 'Cover distinct ideas across the article, focusing on what it says.' : 'Use different supporting examples and later details. Avoid repeating the thesis as a correct answer.'}
+- ${difficulty === 'A1' || difficulty === 'A2' ? 'Use concrete alternatives of the same kind. Direct wording is fine.' : 'Use believable partial truths, reversed causes or scope mistakes. Never use absolute or overreaching wording as a giveaway. For inference connect clues without changing what was measured, implying causation or inventing motives. Prefer a modest supported conclusion to speculation.'}
+- Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. Aim for similar length (within ${OPTION_LENGTH_TOLERANCE_WORDS} words), no padding.
+- Use concise explanations and brief distractor rationales. Do not give away another answer in a stem.
+${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Use verbatim quotes; alternatives must not also support the claim.
+- Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
 JSON schema:
 {
@@ -1238,12 +1165,11 @@ JSON schema:
       "options": ["...", "...", "...", "..."],
       "answer": "B",
       "explanation": "...",
-      "skillTarget": "cross-paragraph inference",
-      "scope": "cross-paragraph",
-      "evidence": ["Para2: short reference", "Para5: short reference"],
-      "reasoningSteps": ["Connect the first detail to the later contrast", "Infer the supported implication"],
-      "distractors": { "B": { "pattern": "Too Broad", "rationale": "Overstates the evidence" } },
-      "evidencePairLink": { "claimQuestionId": "q4", "evidenceQuestionId": "q5" }
+      "distractors": { "A": { "pattern": "Too Broad", "rationale": "Overstates the evidence" } }${difficulty === 'B2' || difficulty === 'C1' ? `,
+      "skillTarget": "specific reading skill",
+      "scope": "single-paragraph",
+      "evidence": ["short source reference"],
+      "reasoningSteps": ["brief link between clues"]` : ''}
     }
   ]
 }
@@ -1329,6 +1255,7 @@ JSON schema:
 /** Per-level guidance for the sentence-insertion item (sentence length + cohesion signal). */
 function buildInsertionLevelGuidance(difficulty: Difficulty): string {
   switch (difficulty) {
+    case 'A1': return 'Use 3-9 familiar words and a repeated concrete noun. Link the sentence before and after.';
     case 'A2':
       return 'Sentence: 6-12 words, simple or compound only, A1-A2 vocabulary. It must rely on an '
         + 'explicit sequence word ("First", "Then", "After that") or a repeated noun. Paragraph: 3-5 '
@@ -1408,10 +1335,10 @@ Create ONLY these writing parts: ${requested}.
 Do not spend output tokens on unrequested writing parts; return empty arrays/strings for them.
 
 Requested part rules:
-${options.writing_expansion ? `- expansion: EXACTLY 4 items. fact must be ONE simple independent clause from the article (max 18 words at B2) stating a single fact — not a finished sentence. Do NOT pre-combine: no "and/but/so/or/yet/while/because/although/though/unless/so that", and no result, contrast, reason, or condition clause inside fact. Choose exactly 3 connectors that genuinely fit this specific fact and express different logical relations — do not force a connector that cannot be continued naturally. No offered connector may already appear in fact. For EACH connector add a continuations entry: { "connector": "...", "continuation": "the new clause only" }; each continuation must be a natural 6-18 word clause and must not repeat the fact. sampleAnswer = fact + ONE offered connector + its continuation; it must use exactly ONE of the three connectors, and the other two must not appear in it. Also return keys.expansion.` : '- expansion: return [] and keys.expansion: [].'}
-${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article. keys.keywords must be one complete model paragraph (3-5 sentences, 50-90 words) that uses ALL five keywords naturally.' : '- keywords: return [] and keys.keywords: "".'}
-${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. keys.qa must contain EXACTLY 4 COMPLETE model answers, in the same order (2-3 sentences, 25-60 words each). Never use question IDs such as "q1" as an answer.` : '- qaChain: return [] and keys.qa: [].'}
-${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. keys.critical must be a COMPLETE model answer or outline (3-5 sentences, 50-120 words) that directly addresses the prompt; no placeholders.` : '- criticalThinking: return "" and keys.critical: "".'}
+${options.writing_expansion ? `- expansion: EXACTLY 4 items. fact must be ONE simple independent clause from the article (max 18 words at B2) stating a single fact — not a finished sentence. Do NOT pre-combine: no "and/but/so/or/yet/while/because/although/though/unless/so that", and no result, contrast, reason, or condition clause inside fact. Choose exactly 3 connectors that genuinely fit this specific fact and express different logical relations — do not force a connector that cannot be continued naturally. No offered connector may already appear in fact. For EACH connector add a continuations entry: { "connector": "...", "continuation": "the new clause only" }; each continuation must be a natural level-appropriate clause and must not repeat the fact. sampleAnswer = fact + ONE offered connector + its continuation; it must use exactly ONE of the three connectors, and the other two must not appear in it. Also return keys.expansion.` : '- expansion: return [] and keys.expansion: [].'}
+${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article. keys.keywords must be one complete model paragraph (use the expected length below) that uses ALL five keywords naturally.' : '- keywords: return [] and keys.keywords: "".'}
+${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. keys.qa must contain EXACTLY 4 COMPLETE model answers, in the same order (short answers at the selected level). Never use question IDs such as "q1" as an answer.` : '- qaChain: return [] and keys.qa: [].'}
+${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. keys.critical must be a COMPLETE model answer or outline (use the expected length below) that directly addresses the prompt; no placeholders.` : '- criticalThinking: return "" and keys.critical: "".'}
 
 Writing guidance:
 - ${profile.writing.guidance}
@@ -1498,38 +1425,13 @@ async function generateWritingSection(
   onProgress?: (message: string) => void,
 ): Promise<WritingSectionResponse> {
   const prompt = buildWritingSectionPrompt(article, difficulty, options);
-  const first = await generateJSONSection<WritingSectionResponse>('Generating writing section', prompt, aiConfig, onProgress);
-  if (!options.writing_expansion) return first;
-
-  const items = Array.isArray(first.writingWorkshop?.expansion) ? first.writingWorkshop!.expansion! : [];
-  const invalidIds = options.writing_expansion ? findInvalidExpansionIds(items) : [];
-  const keyProblems = findWritingKeyProblems(first, options);
-  if (invalidIds.length === 0 && keyProblems.length === 0) return first;
-
-  const corrections: string[] = [];
-  if (invalidIds.length > 0) {
-    const details = items
-      .filter(item => invalidIds.includes(item.id))
-      .map(item => `${item.id}: ${findExpansionProblems(item).join('; ')}`)
-      .join(' | ');
-    corrections.push(`These expansion items are unusable: ${details}. Rewrite the expansion array so every fact is ONE independent clause with no pre-combined relation, every connector has a matching continuations entry with a natural new clause, and sampleAnswer uses one of them.`);
-  }
-  if (keyProblems.length > 0) {
-    corrections.push(`Fix these answer-key problems: ${keyProblems.join('; ')}. keys.qa needs 4 complete 2-3 sentence answers (never "q1" placeholders); keys.critical needs a complete 3-5 sentence answer; keys.keywords needs a 3-5 sentence model paragraph using all five keywords.`);
-  }
-  const correction = `\n\nRETRY CORRECTION: ${corrections.join(' ')} Keep the other writing parts unchanged.`;
-
-  try {
-    return await generateJSONSection<WritingSectionResponse>('Fixing writing section', prompt + correction, aiConfig, onProgress);
-  } catch (err: any) {
-    console.warn('Writing retry failed, keeping first writing result:', err?.message || err);
-    return first;
-  }
+  return generateJSONSection<WritingSectionResponse>('Generating writing section', prompt, aiConfig, onProgress);
 }
 
 function ensureArray<T>(value: T[] | undefined, label: string): T[] {
   if (!Array.isArray(value)) {
-    throw new Error(`AI section response missing array: ${label}`);
+    console.warn('Missing section:', label);
+    return [];
   }
   return value;
 }
@@ -1610,68 +1512,6 @@ async function generateJSONSection<T = any>(
   }
 }
 
-function buildArticleAnalysisPrompt(article: string): string {
-  return `
-Analyze the article before worksheet generation. Return ONLY compact valid JSON.
-This is an internal evidence map, not student-facing content.
-
-Required fields:
-- centralThesis: one precise sentence covering the whole article.
-- paragraphFunctions: each major paragraph/section labelled P1, P2, etc. with its argumentative function.
-- keyFacts: 3-6 central stated facts, never trivia.
-- implicitInferences: at least 4 unstated but text-supported implications, each with two evidence references when possible.
-- logicalRelations: cause/effect, contrast, qualification, limitation, or development links with evidence references.
-- authorAttitude: a precise stance/tone label plus at least two wording signals.
-- evidencePairCandidates: at least 2 inferential claims, each with quotations or short evidence references that directly prove it.
-
-Do not use outside knowledge. Distinguish what is stated from what is inferred.
-
-JSON schema:
-{
-  "centralThesis": "...",
-  "paragraphFunctions": [{ "paragraph": "P1", "function": "introduces the problem" }],
-  "keyFacts": ["..."],
-  "implicitInferences": [{ "inference": "...", "evidence": ["P2", "P5"] }],
-  "logicalRelations": [{ "relation": "...", "evidence": ["P3", "P4"] }],
-  "authorAttitude": { "label": "cautiously supportive", "evidence": ["short wording signal 1", "short wording signal 2"] },
-  "evidencePairCandidates": [{ "claim": "...", "evidence": ["short quote 1", "short quote 2"] }]
-}
-
-Article:
-${article}
-`;
-}
-
-function isUsableArticleAnalysis(value: any): value is ArticleAnalysisMap {
-  return Boolean(
-    value &&
-    typeof value.centralThesis === 'string' && value.centralThesis.trim() &&
-    Array.isArray(value.paragraphFunctions) && value.paragraphFunctions.length >= 2 &&
-    Array.isArray(value.keyFacts) && value.keyFacts.length >= 3 &&
-    Array.isArray(value.implicitInferences) && value.implicitInferences.length >= 3 &&
-    value.authorAttitude && Array.isArray(value.authorAttitude.evidence) && value.authorAttitude.evidence.length >= 2 &&
-    Array.isArray(value.evidencePairCandidates) && value.evidencePairCandidates.length >= 1
-  );
-}
-
-async function generateArticleAnalysisMap(
-  article: string,
-  aiConfig: AIConfig,
-  onProgress?: (message: string) => void,
-): Promise<ArticleAnalysisMap> {
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const result = await generateJSONSection<ArticleAnalysisMap>(
-      attempt === 1 ? 'Mapping article evidence' : 'Repairing article evidence map',
-      buildArticleAnalysisPrompt(article),
-      aiConfig,
-      onProgress,
-      6000,
-    );
-    if (isUsableArticleAnalysis(result)) return result;
-  }
-  throw new Error('Could not build a reliable article evidence map. Please retry generation.');
-}
-
 export function getInvalidB2QuestionIds(questions: MCQuestion[]): string[] {
   if (!Array.isArray(questions) || questions.length !== 10) {
     return Array.from({ length: 10 }, (_, index) => `q${index + 1}`);
@@ -1741,7 +1581,6 @@ export function getInvalidB2QuestionIds(questions: MCQuestion[]): string[] {
 // Option-length enforcement (word count, relative to the correct answer)
 // ---------------------------------------------------------------------------
 
-const MC_MAX_CHECK_ROUNDS = 3; // 3 checks, at most 2 regeneration rounds
 
 interface MCViolationReport {
   invalidIds: string[];
@@ -2024,49 +1863,6 @@ export function mergeRegeneratedHalf(
   return merged;
 }
 
-function describeLengthViolation(question: MCQuestion): string {
-  const violations = getNormalizedLengthViolations(question);
-  if (violations.length === 0) return '';
-  const { correctLetter, correctWords } = violations[0];
-  const wrong = violations.map(violation => `${violation.letter}=${violation.words}w`).join(', ');
-  return `${question.id} (correct ${correctLetter}=${correctWords}w; ${wrong})`;
-}
-
-function buildMCRetryCorrection(
-  ids: string[],
-  report: MCViolationReport,
-  questions: MCQuestion[],
-): string {
-  const byId = new Map(questions.map(question => [question.id, question]));
-  const measured = ids
-    .map(id => {
-      const question = byId.get(id);
-      return question ? describeLengthViolation(question) : '';
-    })
-    .filter(Boolean);
-
-  const lines = [
-    `\nRETRY CORRECTION: The previous response failed validation for: ${ids.join(', ')}.`,
-    'Return the COMPLETE requested range, including questions that already pass; do not omit any id.',
-    `OPTION-LENGTH RULE (word count, all levels): every wrong option must be within ${OPTION_LENGTH_TOLERANCE_WORDS} words of the correct option.`,
-  ];
-  if (measured.length > 0) {
-    lines.push(`Measured violations: ${measured.join('; ')}.`);
-  }
-  lines.push(
-    `If the correct option has 1 word, every distractor must have 1-${1 + OPTION_LENGTH_TOLERANCE_WORDS} words; ` +
-    `if it has 4 words, every distractor must have ${Math.max(1, 4 - OPTION_LENGTH_TOLERANCE_WORDS)}-${4 + OPTION_LENGTH_TOLERANCE_WORDS} words. ` +
-    'Rewrite the option wording, not the question stem, and keep the answer a valid letter.'
-  );
-  if (report.hardInvalidIds.length > 0) {
-    lines.push(
-      `B2 SLOT REQUIREMENTS: the previous batch failed hard validation for: ${report.hardInvalidIds.join(', ')}. ` +
-      'Follow every assigned slot exactly, including type, cognitiveLevel, skillTarget, scope, two evidence references, two reasoning steps, distractor metadata, and the q6/q7 link.'
-    );
-  }
-  return lines.join('\n');
-}
-
 async function generateCompleteMCSection(
   article: string,
   difficulty: Difficulty,
@@ -2074,97 +1870,16 @@ async function generateCompleteMCSection(
   onProgress?: (message: string) => void,
   analysis?: ArticleAnalysisMap | null,
 ): Promise<MCSectionResponse> {
-  const generateBatch = (start: number, end: number, correction = '') => generateJSONSection<MCSectionResponse>(
-    correction ? `Regenerating questions q${start}-q${end}` : `Generating logical analysis q${start}-q${end}`,
-    buildMCBatchPrompt(article, difficulty, start, end, analysis) + correction,
-    aiConfig,
-    onProgress,
+  const generateBatch = (start: number, end: number) => generateJSONSection<MCSectionResponse>(
+    `Generating logical analysis q${start}-q${end}`,
+    buildMCBatchPrompt(article, difficulty, start, end, analysis), aiConfig, onProgress,
   );
-
-  let [first, second] = await Promise.all([generateBatch(1, 5), generateBatch(6, 10)]);
-
-  // Non-B2 keeps the original single generation pass: no length-triggered API
-  // retries. Length issues still surface as validator warnings.
-  if (difficulty !== 'B2') {
-    const combined = [...ensureArray(first.multipleChoice, 'multipleChoice'), ...ensureArray(second.multipleChoice, 'multipleChoice')];
-    const remainingLength = getLengthInvalidQuestionIds(combined);
-    if (remainingLength.length > 0) {
-      console.warn(`[generation] ${difficulty} length warnings for ${remainingLength.join(', ')}; no retry (non-B2)`);
-    }
-    return { multipleChoice: combined };
-  }
-
-  let regenerationRounds = 0;
-  for (let round = 0; round < MC_MAX_CHECK_ROUNDS; round++) {
-    const combined = [...ensureArray(first.multipleChoice, 'multipleChoice'), ...ensureArray(second.multipleChoice, 'multipleChoice')];
-    const report = getMCViolationReport(combined, difficulty);
-    if (report.invalidIds.length === 0) {
-      if (regenerationRounds > 0) {
-        console.info(`[generation] B2 MC settled after ${regenerationRounds} regeneration round(s)`);
-      }
-      return { multipleChoice: combined };
-    }
-    if (round === MC_MAX_CHECK_ROUNDS - 1) break;
-    // Length-only issues get at most one regeneration round. A second round is
-    // reserved for B2 hard slot/evidence failures, matching the old budget.
-    if (report.hardInvalidIds.length === 0 && regenerationRounds >= 1) break;
-
-    const firstIds = report.invalidIds.filter(id => {
-      const number = getQuestionNumber(id);
-      return number !== null && number >= 1 && number <= 5;
-    });
-    const secondIds = report.invalidIds.filter(id => {
-      const number = getQuestionNumber(id);
-      return number !== null && number >= 6 && number <= 10;
-    });
-
-    const jobs: Promise<void>[] = [];
-    if (firstIds.length > 0) {
-      const firstReport: MCViolationReport = {
-        invalidIds: firstIds,
-        hardInvalidIds: report.hardInvalidIds.filter(id => firstIds.includes(id)),
-        lengthInvalidIds: report.lengthInvalidIds.filter(id => firstIds.includes(id)),
-      };
-      jobs.push(generateBatch(1, 5, buildMCRetryCorrection(firstIds, firstReport, combined)).then(value => {
-        first = {
-          multipleChoice: mergeRegeneratedHalf(
-            ensureArray(first.multipleChoice, 'multipleChoice'),
-            ensureArray(value.multipleChoice, 'multipleChoice'),
-            1, 5,
-          ),
-        };
-      }));
-    }
-    if (secondIds.length > 0) {
-      const secondReport: MCViolationReport = {
-        invalidIds: secondIds,
-        hardInvalidIds: report.hardInvalidIds.filter(id => secondIds.includes(id)),
-        lengthInvalidIds: report.lengthInvalidIds.filter(id => secondIds.includes(id)),
-      };
-      jobs.push(generateBatch(6, 10, buildMCRetryCorrection(secondIds, secondReport, combined)).then(value => {
-        second = {
-          multipleChoice: mergeRegeneratedHalf(
-            ensureArray(second.multipleChoice, 'multipleChoice'),
-            ensureArray(value.multipleChoice, 'multipleChoice'),
-            6, 10,
-          ),
-        };
-      }));
-    }
-    if (jobs.length === 0) break; // ids not mappable to a batch; avoid pointless rounds
-    await Promise.all(jobs);
-    regenerationRounds++;
-  }
-
-  // Best-effort: return the last generated batch instead of failing the whole
-  // generation. Downstream validation surfaces any remaining quality issues as
-  // warnings, so the user still gets a usable worksheet.
-  const bestEffort = [...ensureArray(first.multipleChoice, 'multipleChoice'), ...ensureArray(second.multipleChoice, 'multipleChoice')];
-  const remaining = getMCViolationReport(bestEffort, difficulty).invalidIds;
-  if (remaining.length > 0) {
-    console.warn(`[generation] ${difficulty} MC quality issues remain after retries: ${remaining.join(', ')}`);
-  }
-  return { multipleChoice: bestEffort };
+  const results = await Promise.allSettled([generateBatch(1, 5), generateBatch(6, 10)]);
+  const multipleChoice = results.flatMap(r => r.status === 'fulfilled' && Array.isArray(r.value?.multipleChoice)
+    ? r.value.multipleChoice.filter(q => q && typeof q.question === 'string' && Array.isArray(q.options)) : []);
+  const failure = results.find(r => r.status === 'rejected');
+  if (!multipleChoice.length && failure?.status === 'rejected') throw failure.reason;
+  return { multipleChoice };
 }
 
 async function runWithConcurrency<T, R>(
@@ -2184,7 +1899,7 @@ async function runWithConcurrency<T, R>(
   return results;
 }
 
-async function generateSectionedWorksheet(
+export async function generateSectionedWorksheet(
   article: string,
   difficulty: Difficulty,
   aiConfig: AIConfig,
@@ -2205,19 +1920,13 @@ async function generateSectionedWorksheet(
     onProgress?.(`${label} (${Math.min(completedTasks + 1, selectedTasks.length)}/${selectedTasks.length})...`);
   };
 
-  // B2 quality depends on a shared interpretation of the whole article. Build
-  // one compact map first, then let Summary and both MC batches use it. If the
-  // map can't be built, degrade gracefully and generate from the raw article
-  // (the prompts accept a null analysis) instead of failing the whole run.
-  let analysis: ArticleAnalysisMap | null = null;
-  if (difficulty === 'B2' && (options.summary || options.mc || options.sentenceInsertion)) {
-    try {
-      analysis = await generateArticleAnalysisMap(article, aiConfig, onProgress);
-    } catch {
-      analysis = null;
-    }
+  // Start independent sections immediately. Preserve usable siblings on request failure.
+  const analysis = null;
+  const failures: unknown[] = [];
+  async function recover<T>(job: Promise<T>, fallback: T): Promise<T> {
+    try { return (await job) ?? fallback; }
+    catch (error) { failures.push(error); return fallback; }
   }
-
   const summaryPromise = options.summary
     ? generateCompleteSummarySection(article, difficulty, aiConfig, mark, analysis)
     : Promise.resolve({} as SummarySectionResponse);
@@ -2259,8 +1968,7 @@ async function generateSectionedWorksheet(
         })
     : Promise.resolve({} as WritingSectionResponse);
 
-  // Insertion is a brand-new optional section: swallow any failure so it can
-  // never break the existing summary/MC/syntax/writing pipeline.
+  // Insertion uses the same failure isolation as the other sections.
   const insertionPromise = options.sentenceInsertion
     ? generateJSONSection<InsertionSectionResponse>('Generating sentence insertion section', buildSentenceInsertionPrompt(article, difficulty, analysis), aiConfig, mark)
         .then(part => {
@@ -2268,10 +1976,7 @@ async function generateSectionedWorksheet(
           onProgress?.(`Sentence insertion complete (${completedTasks}/${selectedTasks.length})...`);
           return part;
         })
-        .catch(err => {
-          console.warn('Sentence insertion generation failed:', err?.message || err);
-          return { sentenceInsertion: [] } as InsertionSectionResponse;
-        })
+
     : Promise.resolve({ sentenceInsertion: [] } as InsertionSectionResponse);
 
   const summaryPartWithProgress = summaryPromise.then(part => {
@@ -2282,12 +1987,12 @@ async function generateSectionedWorksheet(
     return part;
   });
   const [summaryPart, titlePart, mcParts, syntaxPart, writingPart, insertionPart] = await Promise.all([
-    summaryPartWithProgress,
+    recover(summaryPartWithProgress, {} as SummarySectionResponse),
     titlePromise,
-    mcPromise,
-    syntaxPromise,
-    writingPromise,
-    insertionPromise,
+    recover(mcPromise, { multipleChoice: [] }),
+    recover(syntaxPromise, {} as SyntaxSectionResponse),
+    recover(writingPromise, {} as WritingSectionResponse),
+    recover(insertionPromise, { sentenceInsertion: [] }),
   ]);
 
   onProgress?.('Assembling worksheet...');
@@ -2327,6 +2032,10 @@ async function generateSectionedWorksheet(
     ? repairSentenceInsertionItems(insertionPart.sentenceInsertion)
     : undefined;
 
+  if (failures.length && !repairedSummary.paragraph && !multipleChoice.length && !syntaxDeconstruction.length &&
+      !sentenceInsertion?.length && !expansion.length && !keywords.length && !qaChain.length && !writingPart.writingWorkshop?.criticalThinking) {
+    throw failures[0];
+  }
   return {
     title: resolveWorksheetTitle(summaryPart.title, titlePart.title, article),
     articleSnippet: summaryPart.articleSnippet || article.slice(0, 900),

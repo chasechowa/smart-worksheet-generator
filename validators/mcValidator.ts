@@ -49,6 +49,7 @@ const B1_EXPECTED_TYPE_COUNTS: Record<MCQuestionType, number> = {
 };
 
 function getExpectedTypeCounts(difficulty?: Difficulty): Record<MCQuestionType, number> {
+  if (difficulty === 'A1') return { ...A2_EXPECTED_TYPE_COUNTS, 'Literal Comprehension': 8, Inference: 0, 'Structure / Function / Synthesis': 0 };
   if (difficulty === 'A2') return A2_EXPECTED_TYPE_COUNTS;
   if (difficulty === 'B1') return B1_EXPECTED_TYPE_COUNTS;
   if (difficulty === 'B2') return B2_EXPECTED_TYPE_COUNTS;
@@ -899,19 +900,19 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
   const synthesisCount = cognitiveLevels['synthesis'] || 0;
 
   const maxRetrieval =
-    difficulty === 'A2' ? 8 :
+    difficulty === 'A1' ? 10 : difficulty === 'A2' ? 8 :
     difficulty === 'B1' ? 5 :
     difficulty === 'C1' ? 1 :
     difficulty === 'B2' ? 1 :
     2;
   const minInference =
-    difficulty === 'A2' ? 1 :
+    difficulty === 'A1' ? 0 : difficulty === 'A2' ? 1 :
     difficulty === 'B1' ? 3 :
     difficulty === 'C1' ? 4 :
     difficulty === 'B2' ? 5 :
     3;
   const minSynthesis =
-    difficulty === 'A2' ? 0 :
+    difficulty === 'A1' ? 0 : difficulty === 'A2' ? 0 :
     difficulty === 'B1' ? 1 :
     difficulty === 'C1' ? 5 :
     difficulty === 'B2' ? 3 :

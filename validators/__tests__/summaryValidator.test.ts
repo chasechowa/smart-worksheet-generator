@@ -39,11 +39,11 @@ describe('validateSummary', () => {
     expect(issues.some(i => i.message.includes('Expected exactly 5 summary blanks'))).toBe(true);
   });
 
-  it('auto-truncates blank exceeding 3 words', () => {
+  it('preserves blank exceeding 3 words', () => {
     const data = createBaseData({ paragraph: 'A [BLANK]', blanks: ['one two three four'] }, ['one two three four']);
     const issues = validateSummary(data, articleText);
-    // Blank should be truncated, no warning emitted
-    expect(data.summary.blanks[0]).toBe('one two three');
+    expect(data.keys.summary[0]).toBe('one two three four');
+    expect(data.summary.blanks[0]).toBe('one two three four');
     expect(issues.some(i => i.message.includes('exceeds 3 words'))).toBe(false);
   });
 

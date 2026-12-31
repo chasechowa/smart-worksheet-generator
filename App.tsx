@@ -171,16 +171,22 @@ function getVisibleSectionsForGeneration(options: GenerationOptions): Set<string
   return next;
 }
 
+function sectionCounts(w: WorksheetData, o: GenerationOptions): [string, number, number][] {
+  const counts: [string, number, number][] = [];
+  if (o.summary) counts.push(['Summary', w.summary?.paragraph?.trim() ? w.summary.blanks.length : 0, 5]);
+  if (o.mc) counts.push(['MCQ', w.multipleChoice.length, 10]);
+  if (o.sentenceInsertion) counts.push(['Insertion', w.sentenceInsertion?.length ?? 0, 2]);
+  if (o.syntaxDeconstruction) counts.push(['Syntax', w.syntaxDeconstruction.length, 2]);
+  const writing = w.writingWorkshop;
+  if (o.writing_expansion) counts.push(['Expansion', writing.expansion.length, 4]);
+  if (o.writing_keywords) counts.push(['Keywords', writing.keywords.length, 5]);
+  if (o.writing_qa) counts.push(['Q&A', writing.qaChain.length, 4]);
+  if (o.writing_critical) counts.push(['Critical thinking', writing.criticalThinking?.trim() ? 1 : 0, 1]);
+  return counts;
+}
+
 function hasRenderableGeneratedSections(worksheet: WorksheetData, options: GenerationOptions): boolean {
-  if (options.summary && !worksheet.summary?.paragraph?.trim()) return false;
-  if (options.mc && worksheet.multipleChoice?.length === 0) return false;
-  if (options.sentenceInsertion && (worksheet.sentenceInsertion?.length ?? 0) === 0) return false;
-  if (options.syntaxDeconstruction && worksheet.syntaxDeconstruction?.length === 0) return false;
-  if (options.writing_expansion && worksheet.writingWorkshop?.expansion?.length === 0) return false;
-  if (options.writing_keywords && worksheet.writingWorkshop?.keywords?.length === 0) return false;
-  if (options.writing_qa && worksheet.writingWorkshop?.qaChain?.length === 0) return false;
-  if (options.writing_critical && !worksheet.writingWorkshop?.criticalThinking?.trim()) return false;
-  return true;
+  return sectionCounts(worksheet, options).some(([, count]) => count > 0);
 }
 
 function shouldKeepValidationIssue(issue: ValidationIssue, options: GenerationOptions): boolean {
@@ -984,6 +990,10 @@ export default function App() {
         return;
       }
 
+      const incomplete = sectionCounts(finalData, generationOptions)
+        .filter(([, count, expected]) => count !== expected)
+        .map(([name, count, expected]) => `${name} ${count}/${expected}`);
+      if (incomplete.length) setError(`Partial worksheet. Please review: ${incomplete.join(', ')}.`);
       const generatedVisibleSections = getVisibleSectionsForGeneration(generationOptions);
       setVisibleSections(generatedVisibleSections);
       setData(finalData);
@@ -1366,6 +1376,7 @@ export default function App() {
             onChange={e => setSettings({...settings, difficulty: e.target.value as Difficulty})}
             className="w-full border border-gray-200 rounded-xl p-2.5 text-sm bg-white/90 focus:ring-2 focus:ring-indigo-400 outline-none transition-shadow"
           >
+            <option value="A1">A1 (Beginner)</option>
             <option value="A2">A2 (Elementary)</option>
             <option value="B1">B1 (Intermediate)</option>
             <option value="B2">B2 (Upper Intermediate)</option>

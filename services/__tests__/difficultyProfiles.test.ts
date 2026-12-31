@@ -80,7 +80,7 @@ describe('getDifficultyProfile', () => {
   });
 
   it('returns unique profiles for all levels', () => {
-    const levels: Difficulty[] = ['A2', 'B1', 'B2', 'C1'];
+    const levels: Difficulty[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
     const profiles = levels.map(l => getDifficultyProfile(l));
 
     // Each profile should be distinct
@@ -99,7 +99,7 @@ describe('getDifficultyProfile', () => {
 describe('getAllProfiles', () => {
   it('returns all four profiles', () => {
     const all = getAllProfiles();
-    expect(Object.keys(all)).toHaveLength(4);
+    expect(Object.keys(all)).toHaveLength(5);
     expect(all.A2).toBeDefined();
     expect(all.B1).toBeDefined();
     expect(all.B2).toBeDefined();
@@ -145,7 +145,7 @@ describe('buildDifficultyPrompt', () => {
 });
 
 describe('profile data integrity', () => {
-  const levels: Difficulty[] = ['A2', 'B1', 'B2', 'C1'];
+  const levels: Difficulty[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
   it('every profile has all required sub-profiles', () => {
     for (const level of levels) {

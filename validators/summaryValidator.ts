@@ -47,18 +47,8 @@ export function validateSummary(data: WorksheetData, articleText: string): Valid
 
   const blanksToCheck = summary.blanks || [];
   blanksToCheck.forEach((blank, i) => {
-    const wordCount = blank.trim().split(/\s+/).length;
-    if (wordCount > 3) {
-      // Auto-fix: truncate to 3 words
-      const truncated = blank.trim().split(/\s+/).slice(0, 3).join(' ');
-      data.summary!.blanks![i] = truncated;
-      if (data.keys?.summary && data.keys.summary[i]) {
-        data.keys.summary[i] = truncated;
-      }
-    }
-
-    // Use potentially truncated value
-    const currentBlank = data.summary!.blanks![i];
+    // A word limit must never change the meaning of a teacher key.
+    const currentBlank = blank;
     if (!currentBlank || currentBlank.trim().length === 0) return;
 
     // ---- Verbatim verification (tiered) ----
