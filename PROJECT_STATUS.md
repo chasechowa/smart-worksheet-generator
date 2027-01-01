@@ -19,7 +19,7 @@
 
 ## 1. 当前状态
 
-生产 8473ec4a，源码 04cb6a0，回滚 7ef0645，GitHub 443 超时，交接核对 origin/main。index-CpxQPaVR.js，Q1–9 共享取材提示，B2 Q7/C1 Q5 固定中性题干，分级干扰项及词义。Summary、Q10、DSF 不变。
+生产 8473ec4a，源码 04cb6a0，回滚 7ef0645，GitHub 恢复，已同步 main（含上轮全部提交）。index-CpxQPaVR.js，Q1–9 共享取材提示，B2 Q7/C1 Q5 固定中性题干，分级干扰项及词义。Summary、Q10、DSF 不变。
 
 此前生产 1184e4da，源码 e7a6c2e，基线 82570d8，GitHub 首轮连接超时，交接前核对 origin/main。index-DpwnUR_T.js。新卷摘要 A1/A2 单词、B1–C1 最多两词，过长答案还原后本地重选。忠实原文、适配推断、单一主张证据对。Q10、DSF 不变。
 
@@ -308,3 +308,4 @@
 | 2027-01-01 | 基线 push 443 超时；指定暂存、检查、提交 MCQ | 303 测试、tsc、build、Instagram Edge HTML 导出及 A4 打印通过，未实测 DSF |
 | 2027-01-01 | 04cb6a0，CF 8473ec4a | Edge 正式域名 200 新 JS 无控制台错误 |
 | 2027-01-01 | 释放锁，提交状态并重试 push main | 本地回滚 7ef0645 |
+| 2027-01-01 | b821a01 push 成功，补记同步结果并提交推送 | 2ce9c4f..b821a01 已同步 |
