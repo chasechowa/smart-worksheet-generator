@@ -304,10 +304,10 @@ const PROFILES: DifficultyProfiles = {
     },
 
     summary: {
-      maxBlankWords: 3,
+      maxBlankWords: 2,
       paraphraseDegree: 'moderate-paraphrase',
       guidance:
-        'Prefer 1–3 words, up to 5 for a complete expression — exact verbatim phrases from the article. ' +
+        'Use 1–2 content words — exact verbatim phrases from the article. ' +
         'The summary should be a coherent 6–9 sentence paragraph using a mix of sentence types. ' +
         'Blanks test comprehension of main ideas, supporting details, and logical relationships. ' +
         'The summary should paraphrase the article\'s structure while keeping blank answers as verbatim extracts.',
@@ -401,10 +401,10 @@ const PROFILES: DifficultyProfiles = {
     },
 
     summary: {
-      maxBlankWords: 3,
+      maxBlankWords: 2,
       paraphraseDegree: 'moderate-paraphrase',
       guidance:
-        'Prefer 1–3 words, up to 5 for a complete expression — exact verbatim phrases from the article. ' +
+        'Use 1–2 content words — exact verbatim phrases from the article. ' +
         'The summary should be a sophisticated 7–10 sentence paragraph demonstrating advanced synthesis. ' +
         'Blanks test comprehension of nuanced ideas, implicit relationships, and abstract concepts. ' +
         'The summary should restructure the article\'s argument while keeping blank answers as precise verbatim extracts.',

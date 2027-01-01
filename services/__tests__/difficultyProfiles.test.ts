@@ -51,7 +51,7 @@ describe('getDifficultyProfile', () => {
     expect(profile.mcQuestions.distractorPlausibility).toBe('plausible');
     expect(profile.mcQuestions.inferenceSteps).toEqual([1, 3]);
     expect(profile.mcQuestions.negativeQuestions).toBe(true);
-    expect(profile.summary.maxBlankWords).toBe(3);
+    expect(profile.summary.maxBlankWords).toBe(2);
     expect(profile.syntax.sentenceWordRange).toEqual([20, 36]);
     expect(profile.writing.qaComplexity).toBe('analyze');
     expect(profile.writing.criticalThinkingType).toBe('analysis');

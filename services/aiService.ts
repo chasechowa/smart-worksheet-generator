@@ -350,7 +350,7 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
     - Q2 Literal Comprehension, cognitiveLevel: retrieval. Ask how one early stated fact establishes context for the argument — never a statistic, percentage, date, name, or isolated number.
     - Q3 Inference, cognitiveLevel: inference. Test hidden meaning within one paragraph; the answer must not be stated verbatim.
     - Q4 Inference, cognitiveLevel: inference. Require connecting evidence from two different parts of the article.
-    - Q5 Inference, cognitiveLevel: synthesis. Test an unstated assumption, limitation, or likely consequence.
+    - Q5 Inference, cognitiveLevel: synthesis. Infer a shared implication of examples, a cause or a likely effect. Test a limitation only with direct evidence.
     - Q6 Evidence Reasoning, cognitiveLevel: inference. Choose a secondary claim, not the central thesis; link it to Q7 with evidencePairLink.
     - Q7 Evidence Reasoning, cognitiveLevel: inference. Evidence question for Q6; options must be short verbatim quotations of similar length; the three wrong quotations must support a different claim or be true but irrelevant, never the same claim.
     - Q8 Structure / Function / Synthesis, cognitiveLevel: synthesis. For factual prose use perspective or purpose. Otherwise test the author's attitude, tone, stance, or a change in stance: quote or name at least one specific wording signal in the stem and ask what it reveals about the stance.
@@ -373,7 +373,7 @@ function buildLevelMCBlueprint(difficulty: Difficulty): string {
     - Q3 Inference, cognitiveLevel: inference. Ask about an unstated implication, limitation, or tension in the author's argument.
     - Q4 Evidence Reasoning, cognitiveLevel: inference. Claim question; link it to Q5 with evidencePairLink.
     - Q5 Evidence Reasoning, cognitiveLevel: inference. Evidence question for Q4; options must be short verbatim quotations.
-    - Q6 Inference, cognitiveLevel: synthesis. Infer a limitation or qualified stance from contrasting evidence. Avoid speculative predictions.
+    - Q6 Inference, cognitiveLevel: synthesis. Synthesize an implication from related details or a qualified stance if supported. Avoid speculative predictions.
     - Q7 Structure / Function / Synthesis, cognitiveLevel: synthesis. Test rhetorical strategy or argumentative function, not topic recall.
     - Q8 Vocabulary in Context, cognitiveLevel: inference. Target an abstract, academic, or context-dependent word/phrase; use precise contextual alternatives.
     - Q9 Inference, cognitiveLevel: synthesis. Require evaluating how two details interact.
@@ -910,9 +910,9 @@ ${formatAnalysisMap(analysis)}
 
 Create:
 1. A concise worksheet title.
-2. Silently identify the central relationship. Summarize just the paragraphs needed to explain it, even if adjacent. Choose the best fit: problem → response → effect, finding → mechanism → implication, or claim → support → qualification. Omit background, dates, side stories and closing advice unless essential. Keep limits and uncertainty.
+2. Silently identify the central relationship. Summarize just the paragraphs needed to explain it, even if adjacent. Choose the best fit: problem → response → effect, finding → mechanism → implication, or claim → support → implication. Omit background, dates, side stories and closing advice unless essential. Report only the author's meaning. Preserve stated uncertainty. Never add your own critique, caveats, missing evidence or causal claims.
 3. One compact paragraph, ${({A1:'35–50 words, short simple sentences about people and actions',A2:'45–65 words, familiar events and a simple reason or result',B1:'65–90 words, link key steps in your own words',B2:'90–120 words, 4–5 sentences linking causes, contrasts and outcomes',C1:'100–135 words, 4–5 sentences synthesizing the argument and its limits'})[difficulty]}, counting answers. Shorter is fine. Merge examples into one general point. Cut any sentence that adds no essential meaning.
-4. Choose five distinct, meaningful targets within that focus. Two may share a sentence. Write complete grammatical prose around exactly five verbatim article expressions in double brackets [[like this]]. Each appears once in the paragraph. ${profile.summary.maxBlankWords === 1 ? 'Mark a single familiar content word per gap.' : 'Prefer up to '+profile.summary.maxBlankWords+' words per gap. Keep expressions intact.'} Leave names, punctuation and linking words visible. Check agreement, articles and repeated objects. No separate key.
+4. Choose five distinct, meaningful targets within that focus. Two may share a sentence. Write complete grammatical prose around exactly five verbatim article expressions in double brackets [[like this]]. Each appears once in the paragraph. ${profile.summary.maxBlankWords === 1 ? 'Mark a single familiar content word per gap.' : 'ONE or TWO content words only: a noun, adjective, verb, noun phrase or verb + object.'} Keep articles, connectors and surrounding grammar visible. Never hide a subject together with its verb. Paraphrase clues so only one answer fits. Check agreement, articles and repeated objects. No separate key.
 Return {"title":"...","summary":{"paragraph":"A full paragraph containing five [[marked expressions]]."}}
 `;
 }
@@ -1017,7 +1017,7 @@ export function ensureFiveBlanks(
       if (collides(start, end)) continue;
       const phrase = text.slice(start, end).replace(/\s+/g, ' ').trim();
       const key = phrase.toLocaleLowerCase();
-      if (!key || used.has(key)) continue;
+      if (!key || used.has(key) || (n===2 && clauseLike(key,text.slice(0,start),text.slice(end)))) continue;
       const parts = key.split(' ').filter(Boolean);
       if (/[^a-z' -]/.test(key) || SUMMARY_STOPWORDS.has(parts[0]) ||
           SUMMARY_STOPWORDS.has(parts[n-1]) || !source.includes(' '+key+' ')) continue;
@@ -1027,7 +1027,11 @@ export function ensureFiveBlanks(
       if (text.match(new RegExp('\\b'+key+'\\b','gi'))?.length !== 1) continue;
       const content = parts.filter(p=>!SUMMARY_STOPWORDS.has(p));
       const nounContext = /\b(?:a|an|the|his|her|their|of) $/i.test(text.slice(0,start));
-      const score = (nounContext ? 9 : 0) + (n>1 && /(?:ed|ing)$/.test(key) ? -10 : 0)
+      const phraseEnd = /^[.,;:!?]|^$/.test(text.slice(end));
+      const afterPreposition = /\b(?:for|to|by|with|through|of) $/i.test(text.slice(0,start));
+      const score = (n===2 && /[:;]\s+$/.test(text.slice(0,start)) ? 9 : 0)
+        + (nounContext ? 3 : 0) + (afterPreposition ? 10 : 0) + (n>1 && /ed$/.test(key) ? -10 : 0)
+        + (phraseEnd && n===2 ? 8 : 0)
         + Math.min(14,content.join('').length) + (n===2 ? 5 : 0)
         - 3*(n-content.length) - (/^(very|just|already|now|quickly|much|great|really|million)\b/.test(key)?10:0);
       candidates.push({index:start,length:end-start,answer:phrase,score,cost:content.length});
@@ -1142,6 +1146,35 @@ export function isCompleteSummary(
   return true;
 }
 
+// Only process newly generated summaries. Restore rejected spans in place
+// before selecting fresh targets, never truncate the answer key in isolation.
+export function selectShortGaps(paragraph:string, blanks:string[], article:string, limit:number) {
+  const source = article.toLowerCase().replace(/\s+/g,' ');
+  const kept:string[] = [];
+  let i = 0;
+  const restored = paragraph.replace(/\[BLANK\d*\]/gi, (marker, offset:number)=>{
+    const answer = (blanks[i++] || '').trim();
+    const key = answer.toLowerCase().replace(/\s+/g,' ');
+    const words = key.split(' ');
+    if (!/^[a-z]+(?:[-'][a-z]+)*(?: [a-z]+(?:[-'][a-z]+)*)?$/.test(key) ||
+        words.length > limit || words.some(w=>SUMMARY_STOPWORDS.has(w)) ||
+        !new RegExp('(?<![a-z-])'+key+'(?![a-z-])').test(source) ||
+        kept.some(k=>k.toLowerCase()===key)) return answer;
+    if (words.length === 2 && clauseLike(key,paragraph.slice(0,offset),paragraph.slice(offset+marker.length))) return answer;
+    kept.push(answer);
+    return '[BLANK]';
+  });
+  return ensureFiveBlanks(restored,kept,article,limit);
+}
+
+function clauseLike(key:string, prefix:string, suffix:string) {
+  const [first,last] = key.split(' ');
+  return (/s$/.test(first) && /^\s+\w+(?:s|ed)\b/i.test(suffix)) ||
+    (/(?:^|[.!?]\s+)$/.test(prefix) && /(?:s|ed)$/.test(last) && !/^\s+(?:is|are|were|was|have|had|can|may|will|\w+ed)\b/i.test(suffix)) ||
+    /^(?:brings|makes|leads|means|seems|helps|offers|shows|provides)$/.test(last) ||
+    /^(?:because|although|however|therefore|since|yet|if|until|without|through|after|before)$/.test(first);
+}
+
 async function generateCompleteSummarySection(
   article: string,
   difficulty: Difficulty,
@@ -1158,7 +1191,7 @@ async function generateCompleteSummarySection(
       ? extractGaps(text, article)
       : repairSummary({paragraph:text, blanks:lastResult.summary.blanks || []});
     // Preserve concentrated targets when the core argument spans only a few paragraphs.
-    const filled = ensureFiveBlanks(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
+    const filled = selectShortGaps(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
     return { ...lastResult, summary: filled };
   }
   throw new Error('Summary generation returned no usable result. Please check the article.');
@@ -1192,7 +1225,7 @@ For Q1–Q9 only:
 - Level example (method only, do not copy): ${design.example}
 - Build choices from a common pool of passage facts. Silently change ONE link per distractor: ${({A1:'swap familiar people, places or objects within one category',A2:'swap who did what, or when two events happened',B1:'attach a real reason to the wrong event or confuse example and result',B2:'use a nearby fact with the wrong implication, cause or scope',C1:'shift the speaker, condition or strength of a qualified claim'})[difficulty]}. For vocabulary use competing meanings that fit grammatically. Avoid invented backstories and giveaway extremes (only, immediately, all).
 - ${end <= 5 ? 'For local items prefer the first half. Q1 identifies the topic at beginner level or the central message at higher levels. Q2 should test a meaningful early detail, not the central problem.' : 'Prefer later developments over closing advice. A supporting quote should explain the claim, not repeat it.'}
-- For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
+- Choose a supported inference suited to the passage. Never invent a limitation, rank alternatives without a comparison or attribute a quotation to the narrator. For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
 Authoritative slot blueprint:
 ${requestedBlueprint}
 
@@ -1201,7 +1234,7 @@ Quality rules:
 - ${difficulty === 'A1' || difficulty === 'A2' ? 'Use concrete alternatives of the same kind. Direct wording is fine.' : 'Use believable partial truths, reversed causes or scope mistakes. Never use absolute or overreaching wording as a giveaway. For inference connect clues without changing what was measured, implying causation or inventing motives. If another motive fits equally well, ask what changed or became possible instead. In the explanation name the clue and logical bridge.'}
 - Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. For ordinary items aim for ${design.option} words per option, same grammar, clause count and specificity. Move shared context into the stem. Trim a uniquely long key. If only the key adds a reason, hedge or second clause, move it to the stem or match that structure across choices. Vocabulary choices may be shorter; preserve quotations verbatim.
 - Before finalizing, try to defend the strongest rival using the passage. If two choices fit, narrow the stem to the exact ${({A1:'person or action',A2:'event or time',B1:'cause or sequence',B2:'stage, cause or effect',C1:'speaker, condition or scope'})[difficulty]}. Each rival must fail a specific part of the question. State that mismatch in its brief rationale. Keep explanations short. Do not give away another answer in a stem.
-${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Pick four complete standalone clauses from a related episode FIRST. If a passage lacks four, widen the search. Never truncate quotes to equalize length. The key quote must support the entire inference. Keep both cause and outcome together when both matter. If no single passage does so, narrow the claim to what one quote establishes. Never split decisive evidence between options. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
+${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. First select ONE complete verbatim quote, then derive ONE narrow inference from it. Never join two reasons or findings in the key. Choose three nearby complete clauses about distinct facts. If a passage lacks four, widen the search. Never truncate quotes to equalize length. The key quote must support the entire inference. If another quote supports even part of the key, replace that distractor or narrow the claim. Never split decisive evidence between options. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):

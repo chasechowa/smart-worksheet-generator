@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { validateMC } from '../../validators/mcValidator';
 import { validateKeys } from '../../validators/keysValidator';
 import { proseKey } from '../proseSummary';
-import { generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
+import { selectShortGaps, generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
 import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
@@ -110,6 +110,9 @@ it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s uses marked text and distinc
   expect(calls).toHaveLength(3);
   const summaryPrompt = calls.find(p=>p.includes('Section: Title'))!;
   expect(summaryPrompt).toContain('even if adjacent');
+  expect(summaryPrompt).toContain('Never add your own critique');
+  expect(summaryPrompt).toContain(['A1','A2'].includes(level) ? 'single familiar content word' : 'ONE or TWO');
+  if (level==='B2'||level==='C1') expect(calls.join(' ')).toContain('ONE narrow inference');
   expect(summaryPrompt).not.toContain('covering the whole article');
   if (level === 'B2') expect(summaryPrompt).toContain('90–120 words');
   expect(calls.filter(p=>p.includes('strongest rival'))).toHaveLength(2);
@@ -166,4 +169,18 @@ it('keeps interview answers followed by the next question in the source pool', (
   const body = Array.from({length:7},(_,i)=> (i+1)+' This is a paragraph with a full factual answer.'+(i<5?' What next?':'')).join(' ');
   expect(readingPlan(body,'B2',6,10).focus).toContain('Q6 → S6, Q7 → S6');
   expect(readingPlan(body,'B2',6,10).reserved).toContain('Q3 S2');
+});
+
+it.each([1,2])('repairs an already full set of five long targets at limit %i', limit => {
+  const answers = ['Tourism brings','Because of the benefits tourism brings','an incredible return on investment','Instagrammability','the perfect medium for visual storytelling'];
+  const paragraph = '[BLANK] income and jobs. [BLANK], leaders turned to social media. Tourist visits rose. They called it [BLANK]. Travelers value [BLANK]. Instagram is [BLANK].';
+  let i=0;
+  const source=paragraph.replace(/\[BLANK\]/g,()=>answers[i++]);
+  const fixed=selectShortGaps(paragraph,answers,source,limit);
+  expect(fixed.blanks).toHaveLength(5);
+  expect(fixed.blanks.every(a=>a.split(' ').length<=limit && source.includes(a))).toBe(true);
+  expect(fixed.blanks).not.toContain('Tourism brings');
+  expect(fixed.blanks).not.toContain('benefits tourism');
+  if(limit===2) expect(fixed.blanks).toContain('visual storytelling');
+  expect(fixed.paragraph.replace(/\[BLANK\]/g,()=>fixed.blanks.shift()!)).toBe(source);
 });
