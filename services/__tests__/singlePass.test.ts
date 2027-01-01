@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { validateMC } from '../../validators/mcValidator';
 import { validateKeys } from '../../validators/keysValidator';
 import { proseKey } from '../proseSummary';
-import { generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
+import { spreadSummaryGaps, generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
 import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
@@ -146,4 +146,21 @@ it('keeps country names intact and selects content across the summary', () => {
 it('recovers numbered paragraphs after PDF line breaks disappear', () => {
   const body = 'Introduction. 1 One point. More details. 2 Another point. More details. 3 Last point.';
   expect(readingPlan(body,'B2',6,10).text).toContain('[S4] 3 Last point.');
+});
+
+it('keeps answer order and restores every word after redistributing a crowded ending', () => {
+  const source = 'A new idea.\n\nThe informal economy grew.\n\nA mobile wallet appeared.\n\nChoose friends, love work and set ambitious goals.';
+  const paragraph = 'A [BLANK]. The informal economy grew. A [BLANK] appeared. [BLANK], [BLANK] and [BLANK].';
+  const answers = ['new idea','mobile wallet','Choose friends','love work','set ambitious goals'];
+  const result = spreadSummaryGaps(paragraph,answers,source,3);
+  expect(result.blanks).toContain('informal economy');
+  expect(result.blanks).toHaveLength(5);
+  expect(result.paragraph.replace(/\[BLANK\]/g,()=>result.blanks.shift()!)).toBe(source.replace(/\n\n/g,' '));
+  expect(spreadSummaryGaps(paragraph,answers,source.replace('informal economy','trade'),3).blanks).toEqual(answers);
+});
+
+it('keeps interview answers followed by the next question in the source pool', () => {
+  const body = Array.from({length:7},(_,i)=> (i+1)+' This is a paragraph with a full factual answer.'+(i<5?' What next?':'')).join(' ');
+  expect(readingPlan(body,'B2',6,10).focus).toContain('Q6 → S6, Q7 → S6');
+  expect(readingPlan(body,'B2',6,10).reserved).toContain('Q3 S2');
 });

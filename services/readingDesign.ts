@@ -9,7 +9,7 @@ export const readingDesign = {
 };
 
 // Both parallel batches derive the same source zones without a planning request.
-export function readingPlan(article: string, level: Difficulty, start: number, end: number) {
+export function sourceParts(article: string) {
   let parts = article.trim().split(/\n\s*\n/).filter(Boolean);
   if (parts.length < 3) parts = article.trim().split(/\n+/).filter(Boolean);
   if (parts.length < 3) {
@@ -20,11 +20,16 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
     if (body.length >= 3 && body.every((p,i)=>p.startsWith((i+1)+' '))) parts = numbered;
   }
   if (parts.length < 3) parts = article.trim().split(/(?<=[.!?])\s+/);
+  return parts;
+}
+
+export function readingPlan(article: string, level: Difficulty, start: number, end: number) {
+  const parts = sourceParts(article);
   const text = parts.map((p,i) => `[S${i+1}] ${p.trim()}`).join('\n');
-  const sources = parts.flatMap((p,i) => p.trim().split(/\s+/).length >= 8 && !p.trim().endsWith('?') ? [i+1] : []);
+  const sources = parts.flatMap((p,i) => p.trim().split(/\s+/).length >= 8 && (!p.trim().endsWith('?') || /[.!]/.test(p)) ? [i+1] : []);
   const pool = sources.length > 1 ? sources : parts.map((_,i) => i+1);
   const at = (fraction:number) => 'S' + pool[Math.round(fraction * (pool.length - 1))];
-  const slots = ['whole text', at(0), at(.2), at(.36), at(.5), at(.7), at(.82), at(1), at(.9)];
+  const slots = ['whole text', at(0), at(.2), at(.36), at(.5), at(.63), at(.76), at(.88), at(1)];
   if (level === 'B2') {
     slots[3] = at(.33) + ' + ' + at(.66);
     slots[5] = slots[6] = at(.82);
@@ -33,7 +38,8 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   }
   if (level === 'C1') slots[4] = slots[3];
   const focus = slots.map((source,i) => `Q${i+1} → ${source}`).slice(start-1, end).join(', ');
-  return {text, focus};
+  const reserved = slots.map((zone,i)=> i+1 < start || i+1 > end ? 'Q'+(i+1)+' '+zone : '').filter(Boolean).join(', ');
+  return {text, focus, reserved};
 }
 
 // Split only after the complete sentence has been written. Preserve intact
