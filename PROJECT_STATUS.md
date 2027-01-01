@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | active | Codex | 21:51 | services, PROJECT_STATUS.md |
-| DEPLOY | active | Codex | 21:51 | main 187c90ff |
+| LOGIC-PDF | idle | Codex | — | 已上线 |
+| DEPLOY | idle | — | — | main 0a68c751 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,7 +19,7 @@
 
 ## 1. 当前状态
 
-待发布 index-DWBmYaqv.js。A1–C1 核心段落摘要，目标分别 35–50 / 45–65 / 65–90 / 90–120 / 100–135 词，取消强制跨段换空，单选唯一性与证据完整性提示。DSF、Q10、请求数不变。
+生产 0a68c751，源码 61f3f6f 已推送，回滚 665f7a7，index-DWBmYaqv.js。A1–C1 核心段落摘要，目标分别 35–50 / 45–65 / 65–90 / 90–120 / 100–135 词，取消强制跨段换空，单选唯一性与证据完整性提示。DSF、Q10、请求数不变。
 
 此前生产 187c90ff，源码 f7da139 已推送，回滚 b8b6fee，index-B5Umwir0.js，A1–C1 分级干扰项、跨批次保留取材、完整引文和摘要密集空再分配。DSF、Q10 规则不变。
 
@@ -294,3 +294,5 @@
 | 2027-01-01 | 释放锁，提交同步状态并推送 main | 回滚点 b8b6fee |
 | 2027-01-01 | main 2eb46bb 已同步，空提交 665f7a7 | 精炼摘要与答案唯一性基线 |
 | 2027-01-01 | 指定暂存、检查、提交摘要精炼与证据题 | 301 测试、tsc、build、Edge 原卷 HTML 导出及 A4 打印通过，未实测 DSF |
+| 2027-01-01 | 61f3f6f，CF main 0a68c751，push 成功 | Edge 正式域名 200，新 JS 无控制台错误 |
+| 2027-01-01 | 释放锁，提交同步状态并推送 main | 回滚点 665f7a7 |
