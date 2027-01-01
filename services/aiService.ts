@@ -1,4 +1,4 @@
-import { extractGaps, readingDesign, readingPlan, sourceParts } from './readingDesign';
+import { extractGaps, readingDesign, readingPlan } from './readingDesign';
 import { prepareProse, proseProblem } from './proseSummary';
 import { WorksheetData, Difficulty, AIConfig, AIProvider, ValidationIssue, IssueGroup, RefinementReport, GenerationOptions, MCQuestion, MCQuestionType, SyntaxDeconstructionItem, ExpansionItem, SentenceInsertionQuestion } from "../types";
 import { getActiveConfig } from "./configService";
@@ -37,54 +37,6 @@ function getUserProxy(): string | null {
     if (raw) return raw.trim();
   } catch { /* localStorage 不可用 */ }
   return null;
-}
-
-// Only trade a repeated source for an intact phrase in an uncovered section.
-// Ambiguous matches and short passages keep their original answers.
-export function spreadSummaryGaps(paragraph:string, blanks:string[], article:string, maxWords:number) {
-  const base = ensureFiveBlanks(paragraph, blanks, article, maxWords);
-  const parts = sourceParts(article).map(p=>p.toLowerCase().replace(/\s+/g,' '));
-  if (parts.length < 4 || base.blanks.length !== 5) return base;
-  const zone = (answer:string) => {
-    const key = ' '+answer.toLowerCase().trim()+' ';
-    const hits = normalized.flatMap((p,i)=>p.includes(key) ? [i] : []);
-    return hits.length === 1 ? hits[0] : -1;
-  };
-  const normalized = parts.map(p=>' '+p.replace(/[^a-z'-]+/g,' ')+' ');
-  const zones = base.blanks.map(zone);
-  const used = new Set(zones);
-  const restore = new Set<number>();
-  for (const z of used) {
-    if (z < 0) continue;
-    const indices = zones.flatMap((v,i)=>v===z ? [i] : []);
-    if (indices.length < 3) continue;
-    // Keep the most descriptive expression in a crowded section.
-    indices.sort((a,b)=>base.blanks[b].length-base.blanks[a].length);
-    indices.slice(1).forEach(i=>restore.add(i));
-  }
-  if (!restore.size) return base;
-  const alternatives = parts.filter((_,i)=>!used.has(i)).join(' . ');
-  const trial = ensureFiveBlanks(base.paragraph, base.blanks, alternatives, maxWords, 5+restore.size);
-  const original = new Set(base.blanks);
-  const swaps = new Set<string>();
-  for (const answer of trial.blanks) {
-    const z = zone(answer);
-    if (original.has(answer) || z < 0 || used.has(z) ||
-        (maxWords>1 && !answer.includes(' '))) continue;
-    swaps.add(answer);
-    used.add(z);
-  }
-  if (!swaps.size) return base;
-  const dropped = new Set([...restore].slice(0,swaps.size).map(i=>base.blanks[i]));
-  const kept:string[] = [];
-  let i = 0;
-  const result = trial.paragraph.replace(/\[BLANK\]/g,()=>{
-    const answer = trial.blanks[i++];
-    if (!swaps.has(answer) && (!original.has(answer) || dropped.has(answer))) return answer;
-    kept.push(answer);
-    return '[BLANK]';
-  });
-  return kept.length === 5 ? {paragraph:result, blanks:kept} : base;
 }
 
 const PROXY_REQUEST_TIMEOUT_MS = 120_000;
@@ -958,12 +910,9 @@ ${formatAnalysisMap(analysis)}
 
 Create:
 1. A concise worksheet title.
-2. Write one coherent summary covering the whole article. Aim for ${({A1:'40-60',A2:'60-90',B1:'90-120',B2:'110-150',C1:'120-170'})[difficulty]} words, shorter for short texts.
-3. First choose five exact source spans silently. Build a grammatical paragraph around them, one per sentence where possible. Leave names, locations and linking words visible. Test a complete concept or action. Enclose exactly five different verbatim article expressions in double brackets [[like this]]. Each marked expression occurs just once in the summary. Keep punctuation outside. No missing words, placeholders or separate key.
-4. Read the full text including the marked words. Check a/an, agreement, tense and objects. Keep phrasal verbs intact. Never repeat an object after a complete verb phrase.
-5. Prefer key ideas and causal links over obvious collocations or trivia. Preserve uncertainty. Avoid retelling each example or copying MCQ-style claims. Plan targets before writing: opening situation, trigger, central action, consequence, takeaway. For non-narrative texts use separate major points. Give the middle two or three gaps. Leave closing advice to one gap. Compress examples. Keep auxiliaries and aspect words outside gaps. Prefer ${({A1:'people, things, familiar actions',A2:'events, simple reasons and results',B1:'main ideas and processes',B2:'mechanisms, contrasts and conclusions',C1:'arguments, qualifications and implications'})[difficulty]}. Adapt to genre. Avoid lists of examples.
-- ${profile.summary.guidance}
-- Prefer up to ${profile.summary.maxBlankWords} words per answer. Keep a complete phrase if needed.
+2. Silently identify the central relationship. Summarize just the paragraphs needed to explain it, even if adjacent. Choose the best fit: problem → response → effect, finding → mechanism → implication, or claim → support → qualification. Omit background, dates, side stories and closing advice unless essential. Keep limits and uncertainty.
+3. One compact paragraph, ${({A1:'35–50 words, short simple sentences about people and actions',A2:'45–65 words, familiar events and a simple reason or result',B1:'65–90 words, link key steps in your own words',B2:'90–120 words, 4–5 sentences linking causes, contrasts and outcomes',C1:'100–135 words, 4–5 sentences synthesizing the argument and its limits'})[difficulty]}, counting answers. Shorter is fine. Merge examples into one general point. Cut any sentence that adds no essential meaning.
+4. Choose five distinct, meaningful targets within that focus. Two may share a sentence. Write complete grammatical prose around exactly five verbatim article expressions in double brackets [[like this]]. Each appears once in the paragraph. ${profile.summary.maxBlankWords === 1 ? 'Mark a single familiar content word per gap.' : 'Prefer up to '+profile.summary.maxBlankWords+' words per gap. Keep expressions intact.'} Leave names, punctuation and linking words visible. Check agreement, articles and repeated objects. No separate key.
 Return {"title":"...","summary":{"paragraph":"A full paragraph containing five [[marked expressions]]."}}
 `;
 }
@@ -1208,8 +1157,8 @@ async function generateCompleteSummarySection(
     const repaired = text.includes('[[') && !text.includes('[BLANK]')
       ? extractGaps(text, article)
       : repairSummary({paragraph:text, blanks:lastResult.summary.blanks || []});
-    // Reuse local extraction for both missing targets and clustered answers.
-    const filled = spreadSummaryGaps(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
+    // Preserve concentrated targets when the core argument spans only a few paragraphs.
+    const filled = ensureFiveBlanks(repaired.paragraph, repaired.blanks, article, profile.summary.maxBlankWords);
     return { ...lastResult, summary: filled };
   }
   throw new Error('Summary generation returned no usable result. Please check the article.');
@@ -1251,8 +1200,8 @@ Quality rules:
 - Keep wording accessible at ${difficulty}. Reward comprehension rather than test-taking shortcuts. A true detail can answer the wrong question. Distinguish author purpose from quoted opinion.
 - ${difficulty === 'A1' || difficulty === 'A2' ? 'Use concrete alternatives of the same kind. Direct wording is fine.' : 'Use believable partial truths, reversed causes or scope mistakes. Never use absolute or overreaching wording as a giveaway. For inference connect clues without changing what was measured, implying causation or inventing motives. If another motive fits equally well, ask what changed or became possible instead. In the explanation name the clue and logical bridge.'}
 - Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. For ordinary items aim for ${design.option} words per option, same grammar, clause count and specificity. Move shared context into the stem. Trim a uniquely long key. If only the key adds a reason, hedge or second clause, move it to the stem or match that structure across choices. Vocabulary choices may be shorter; preserve quotations verbatim.
-- Use concise explanations and brief distractor rationales. Do not give away another answer in a stem.
-${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Pick four complete standalone clauses from a related episode FIRST. If a passage lacks four, widen the search. Never truncate quotes to equalize length. Use the decisive quote to form the claim. Infer a consequence or constraint it reveals. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
+- Before finalizing, try to defend the strongest rival using the passage. If two choices fit, narrow the stem to the exact ${({A1:'person or action',A2:'event or time',B1:'cause or sequence',B2:'stage, cause or effect',C1:'speaker, condition or scope'})[difficulty]}. Each rival must fail a specific part of the question. State that mismatch in its brief rationale. Keep explanations short. Do not give away another answer in a stem.
+${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. Pick four complete standalone clauses from a related episode FIRST. If a passage lacks four, widen the search. Never truncate quotes to equalize length. The key quote must support the entire inference. Keep both cause and outcome together when both matter. If no single passage does so, narrow the claim to what one quote establishes. Never split decisive evidence between options. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):

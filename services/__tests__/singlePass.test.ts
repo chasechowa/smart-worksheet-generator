@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { validateMC } from '../../validators/mcValidator';
 import { validateKeys } from '../../validators/keysValidator';
 import { proseKey } from '../proseSummary';
-import { spreadSummaryGaps, generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
+import { generateSectionedWorksheet, ensureFiveBlanks, repairSummary, regenerateMCQuestion } from '../aiService';
 import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
@@ -108,6 +108,12 @@ it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s uses marked text and distinc
   const calls = simulate(false,'marked');
   const data = await generateSectionedWorksheet(article,level,config,undefined,options);
   expect(calls).toHaveLength(3);
+  const summaryPrompt = calls.find(p=>p.includes('Section: Title'))!;
+  expect(summaryPrompt).toContain('even if adjacent');
+  expect(summaryPrompt).not.toContain('covering the whole article');
+  if (level === 'B2') expect(summaryPrompt).toContain('90–120 words');
+  expect(calls.filter(p=>p.includes('strongest rival'))).toHaveLength(2);
+  if (level === 'B2' || level === 'C1') expect(calls.join(' ')).toContain('Never split decisive evidence');
   expect(calls.join(' ')).toContain(readingDesign[level].option);
   expect(calls.join(' ')).toContain(readingDesign[level].prose);
   expect(data.keys.summary).toEqual(['Foxes','night','Birds','fruit','shelter']);
@@ -148,15 +154,12 @@ it('recovers numbered paragraphs after PDF line breaks disappear', () => {
   expect(readingPlan(body,'B2',6,10).text).toContain('[S4] 3 Last point.');
 });
 
-it('keeps answer order and restores every word after redistributing a crowded ending', () => {
-  const source = 'A new idea.\n\nThe informal economy grew.\n\nA mobile wallet appeared.\n\nChoose friends, love work and set ambitious goals.';
-  const paragraph = 'A [BLANK]. The informal economy grew. A [BLANK] appeared. [BLANK], [BLANK] and [BLANK].';
-  const answers = ['new idea','mobile wallet','Choose friends','love work','set ambitious goals'];
-  const result = spreadSummaryGaps(paragraph,answers,source,3);
-  expect(result.blanks).toContain('informal economy');
-  expect(result.blanks).toHaveLength(5);
-  expect(result.paragraph.replace(/\[BLANK\]/g,()=>result.blanks.shift()!)).toBe(source.replace(/\n\n/g,' '));
-  expect(spreadSummaryGaps(paragraph,answers,source.replace('informal economy','trade'),3).blanks).toEqual(answers);
+it('keeps five targets from the central paragraph without forcing background coverage', () => {
+  const source = 'Early history.\n\nMarket changes.\n\nCash payments left drivers without income records, blocking loans and insurance.\n\nLater advice.';
+  const marked = 'Market changes mattered. [[Cash payments]] left [[drivers]] without [[income records]], blocking [[loans]] and [[insurance]].';
+  const gaps = extractGaps(marked,source);
+  const result = ensureFiveBlanks(gaps.paragraph,gaps.blanks,source,3);
+  expect(result.blanks).toEqual(['Cash payments','drivers','income records','loans','insurance']);
 });
 
 it('keeps interview answers followed by the next question in the source pool', () => {
