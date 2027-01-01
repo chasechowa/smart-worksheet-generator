@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | active | Codex | 22:36 | services, PROJECT_STATUS.md |
-| DEPLOY | active | Codex | 22:36 | main e8f3e1e2 |
+| LOGIC-PDF | idle | Codex | — | 已上线 |
+| DEPLOY | idle | — | — | main 7d81189f |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,7 +19,7 @@
 
 ## 1. 当前状态
 
-待发布 index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
+生产 7d81189f，源码 0ecdaad，回滚 258d90b，index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
 
 此前生产 e8f3e1e2，源码 ff75a3b 已推送，回滚 ed8b52b，index-ClCRGzR5.js，A1/A2/B1/B2/C1 的 Q9/7/8/9/8 可用事实题替代词汇题，兼容校验与单题重生。强调证据边界和同主题干扰项。Summary、Q10、DSF 不变。
 
@@ -319,3 +319,5 @@
 | 2027-01-01 | 释放锁，提交状态并推送 main | 回滚 ed8b52b |
 | 2027-01-01 | bfdd031 已同步，提交 258d90b | 课堂题型样例基线 |
 | 2027-01-01 | 指定暂存、检查、提交课堂样例与评分表 | 305 测试、tsc、build、Edge Usership HTML 导出及 A4 打印，未实测 DSF |
+| 2027-01-01 | 0ecdaad CF 7d81189f 正式域名 Edge 200 新 JS 无报错 | GitHub 重试超时 |
+| 2027-01-01 | 释放锁，提交状态并重试推送 | 交接检查 origin/main |
