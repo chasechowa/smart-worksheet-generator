@@ -19,7 +19,7 @@
 
 ## 1. 当前状态
 
-生产 7d81189f，源码 0ecdaad，回滚 258d90b，index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
+生产 7d81189f，源码 0ecdaad 已同步 GitHub main，回滚 258d90b，index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
 
 此前生产 e8f3e1e2，源码 ff75a3b 已推送，回滚 ed8b52b，index-ClCRGzR5.js，A1/A2/B1/B2/C1 的 Q9/7/8/9/8 可用事实题替代词汇题，兼容校验与单题重生。强调证据边界和同主题干扰项。Summary、Q10、DSF 不变。
 
@@ -321,3 +321,4 @@
 | 2027-01-01 | 指定暂存、检查、提交课堂样例与评分表 | 305 测试、tsc、build、Edge Usership HTML 导出及 A4 打印，未实测 DSF |
 | 2027-01-01 | 0ecdaad CF 7d81189f 正式域名 Edge 200 新 JS 无报错 | GitHub 重试超时 |
 | 2027-01-01 | 释放锁，提交状态并重试推送 | 交接检查 origin/main |
+| 2027-01-01 | GitHub 恢复，bfdd031..b8ef0df push 成功 | 核对 main 同步，提交并推送交接记录 |
