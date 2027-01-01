@@ -128,5 +128,22 @@ it('restores complete objects, articles and gap order', () => {
 it('assigns different material to the B2 inference and evidence pair', () => {
   const body = Array.from({length:7},(_,i)=> (i+1)+' This is a paragraph with eight or more words.').join('\n\n');
   expect(readingPlan(body,'B2',1,5).focus).toContain('Q3 → S2');
-  expect(readingPlan(body,'B2',6,10).focus).toContain('Q6 → S7, Q7 → S7');
+  expect(readingPlan(body,'B2',6,10).focus).toContain('Q6 → S6, Q7 → S6');
+});
+
+it('keeps country names intact and selects content across the summary', () => {
+  const marked = 'He [[is a Colombian]] entrepreneur working [[in the United]] States. He saw firms [[disrupt markets]]. Drivers lacked bank accounts. He [[turned the offer down]]. A mobile wallet followed. He set [[ambitious goals]].';
+  const article = marked.replace(/\[\[|\]\]/g,'');
+  const gaps = extractGaps(marked,article);
+  expect(gaps.blanks).toHaveLength(3);
+  const result = ensureFiveBlanks(gaps.paragraph,gaps.blanks,article,4);
+  expect(result.blanks).toHaveLength(5);
+  expect(result.paragraph).toContain('is a Colombian');
+  expect(result.paragraph).toContain('in the United States');
+  expect(result.paragraph.replace(/\[BLANK\]/g,()=>result.blanks.shift()!)).toBe(article);
+});
+
+it('recovers numbered paragraphs after PDF line breaks disappear', () => {
+  const body = 'Introduction. 1 One point. More details. 2 Another point. More details. 3 Last point.';
+  expect(readingPlan(body,'B2',6,10).text).toContain('[S4] 3 Last point.');
 });

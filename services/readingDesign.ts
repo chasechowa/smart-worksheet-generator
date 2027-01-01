@@ -12,6 +12,13 @@ export const readingDesign = {
 export function readingPlan(article: string, level: Difficulty, start: number, end: number) {
   let parts = article.trim().split(/\n\s*\n/).filter(Boolean);
   if (parts.length < 3) parts = article.trim().split(/\n+/).filter(Boolean);
+  if (parts.length < 3) {
+    // Some PDF imports flatten numbered paragraphs into one line.
+    const numbered = article.trim().split(/\s+(?=\d{1,2} [A-Z])/);
+    const first = /^1 /.test(numbered[0]) ? 0 : 1;
+    const body = numbered.slice(first);
+    if (body.length >= 3 && body.every((p,i)=>p.startsWith((i+1)+' '))) parts = numbered;
+  }
   if (parts.length < 3) parts = article.trim().split(/(?<=[.!?])\s+/);
   const text = parts.map((p,i) => `[S${i+1}] ${p.trim()}`).join('\n');
   const sources = parts.flatMap((p,i) => p.trim().split(/\s+/).length >= 8 && !p.trim().endsWith('?') ? [i+1] : []);
@@ -20,7 +27,8 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   const slots = ['whole text', at(0), at(.2), at(.36), at(.5), at(.7), at(.82), at(1), at(.9)];
   if (level === 'B2') {
     slots[3] = at(.33) + ' + ' + at(.66);
-    slots[5] = slots[6] = at(1);
+    slots[5] = slots[6] = at(.82);
+    slots[8] = at(1);
     slots[7] = 'author framing across the text';
   }
   if (level === 'C1') slots[4] = slots[3];
@@ -34,8 +42,11 @@ export function extractGaps(text: string, article: string) {
   const source = article.toLowerCase().replace(/\s+/g,' ');
   const plain = text.replace(/\[\[|\]\]/g,'').toLowerCase().replace(/\s+/g,' ');
   const blanks: string[] = [];
-  const paragraph = text.replace(/\[\[([^\[\]]+)\]\]/g, (_, raw:string) => {
+  const paragraph = text.replace(/\[\[([^\[\]]+)\]\]/g, (_, raw:string, offset:number) => {
     const answer = raw.trim().replace(/\s+/g,' ');
+    const right = text.slice(offset + raw.length + 4);
+    if ((/[A-Z][a-z]+$/.test(answer) && /^ [A-Z]/.test(right)) ||
+        /^(is|was|are|were|in|on|at|from|to|of|by|with) (a|an|the) /i.test(answer)) return answer;
     if (!answer || blanks.length >= 5) return answer;
     const escaped = answer.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const pattern = new RegExp('(?<![a-z])' + escaped + '(?![a-z])','g');

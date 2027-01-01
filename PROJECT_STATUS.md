@@ -1,6 +1,6 @@
 # PROJECT STATUS — Smart Worksheet Generator
 
-最后更新：**2026-12-31**
+最后更新：**2027-01-01**
 
 ## 0. 分工锁（每次开工前更新）
 
@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | 全等级命题已发布 |
-| DEPLOY | idle | — | — | main da8bfb59 |
+| LOGIC-PDF | active | Codex | 22:33 | services, PROJECT_STATUS.md |
+| DEPLOY | active | Codex | 22:33 | main da8bfb59 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+待发布 index-DQv0lVV0.js，摘要选空按内容与间距排序，连续编号恢复段落，B2 证据对移至中后段。
 
 当前生产 `da8bfb59`，源码 `a45bd9d`，JS `index-Bc-D1-sO.js`。A1–C1 标签式摘要抽取、分级示范与段落取材、Q10 三主旨两真实细节一歪曲项，长度仅提示。模型配置未变，正常 Summary + MC 三路并行。以下历史。
 
@@ -278,3 +280,5 @@
 | 2026-12-31 | 7f2a560 已推送，创建空提交 9cd3923 | 全等级命题优化回滚基线 |
 | 2026-12-31 | 指定暂存、检查、提交 a45bd9d，push main 成功 | 含基线 9cd3923，297/297 |
 | 2026-12-31 | CF main da8bfb59 | https://comprequiz.chao.asia/ HTTP 200 index-Bc-D1-sO.js |
+| 2026-12-31 | cb776c3 已推送，建立 8c20762 | 摘要与证据题回滚基线 |
+| 2027-01-01 | LOGIC-PDF 选空与证据推断，指定暂存提交 | 299 测试、tsc、build 通过，Colombia 摘要回放通过 |
