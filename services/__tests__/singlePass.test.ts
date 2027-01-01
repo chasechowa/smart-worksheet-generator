@@ -200,3 +200,21 @@ it.each([1,2])('repairs an already full set of five long targets at limit %i', l
   if(limit===2) expect(fixed.blanks).toContain('visual storytelling');
   expect(fixed.paragraph.replace(/\[BLANK\]/g,()=>fixed.blanks.shift()!)).toBe(source);
 });
+
+it('reserves the final survey for Q9 and keeps the business claim separate', () => {
+  const body = [
+    'Some people prefer to keep their goods for years.',
+    'Cheap items often break soon after the first purchase.',
+    'Companies rent equipment to customers for a monthly fee.',
+    'Young people prefer access to owning many products.',
+    'For businesses, renting also has advantages. Monthly billing provides a predictable stream of revenue.',
+    'A survey found that consumers want to reduce waste.'
+  ].join('\n\n');
+  const early = readingPlan(body,'B2',1,5);
+  const late = readingPlan(body,'B2',6,10);
+  expect(early.cues).toBe(late.cues);
+  expect(late.cues).toContain('Q6 local inference: Monthly billing');
+  expect(late.bank.join(' ')).not.toContain('survey');
+  expect(late.bank.join(' ')).toContain('predictable');
+  expect(early.focus).not.toContain(late.proofZone);
+});

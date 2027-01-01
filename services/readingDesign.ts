@@ -1,11 +1,11 @@
 import type { Difficulty } from '../types';
 
 export const readingDesign = {
-  A1: { option:'2–5', prose:'5–8', example:'“Mia brings bread to Leo.” Ask who gets the bread. Use names from the story, not unrelated objects.' },
-  A2: { option:'4–7', prose:'8–12', example:'“The bus was late. Kim missed class.” Ask why Kim missed class. Contrast the cause with another real event.' },
-  B1: { option:'6–10', prose:'12–16', example:'If a town extends library hours after worker feedback, infer whose needs were overlooked. A plausible error reverses the sequence.' },
-  B2: { option:'9–13', prose:'16–20', example:'If a town plans a trial after complaints, infer what concern motivated it. A later improvement alone cannot prove an earlier motive. “May help” does not mean “will solve”.' },
-  C1: { option:'12–17', prose:'19–24', example:'A reviewer praises a finding but questions the sample. Distinguish caution about generalization from rejection of the result. Separate reported voices from the author.' },
+  A1: { option:'2–5', prose:'5–8', example:'Mia brings bread. Leo brings milk. What does Leo bring? Key: milk. Rival: bread (right object, wrong person).' },
+  A2: { option:'4–7', prose:'8–12', example:'Kim missed the bus and walked to class. What changed? Key: how she got to school. Rival: where she went.' },
+  B1: { option:'6–10', prose:'12–16', example:'The library used to close at five. Now it stays open until eight. Who gains access? Key: people finishing work at six. Rival: those leaving town at four.' },
+  B2: { option:'9–13', prose:'16–20', example:'Same rainfall, shaded soil stayed damp longer. Which beds might need watering sooner? Key: exposed beds, since they dried first. Rival: shaded beds (reverses result). Do not infer higher crop yields.' },
+  C1: { option:'12–17', prose:'19–24', example:'A study measured recall immediately after practice. What remains unresolved? Key: whether gains persist. Rival: whether recall changed at the time measured.' },
 };
 
 export function evidenceStem(level: Difficulty, id: string) {
@@ -72,6 +72,11 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
     slots[7] = 'author framing across the text';
   }
   if (level === 'C1') slots[4] = slots[3];
+  // The first batch must not spend the later evidence pair's source on synthesis.
+  if (level === 'B2' && pool.length >= 5) {
+    slots[3] = at(0) + ' + ' + at(.4);
+    slots[4] = at(.62);
+  }
   const focus = slots.map((source,i) => `Q${i+1} → ${source}`).slice(start-1, end).join(', ');
   const reserved = slots.map((zone,i)=> i+1 < start || i+1 > end ? 'Q'+(i+1)+' '+zone : '').filter(Boolean).join(', ');
   // Both requests see the same short sentence cues, including the other batch's
@@ -81,22 +86,44 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   const claimed = new Set<string>();
   const cues = slots.map((zone,i)=>{
     const role = targets[level][i];
-    if (role==='word') return 'Q'+(i+1)+' unused fact or contextual meaning';
+
     if (evidenceStem(level,'q'+(i+1)) || !zone.startsWith('S') || zone.includes('+'))
       return 'Q'+(i+1)+' '+role;
     const choices = sentences[Number(zone.slice(1))-1];
-    const signal = role==='local inference' ? /\b(because|since|therefore|as a result|without|believe|view|suggests?|implies|despite)\b/i
+    const label = role==='word' ? 'reserve fact or word' : role;
+    const signal = role==='word' ? /\b(survey|study|report|found|observed|recorded|showed|measured)\b/i
+      : role==='local inference' ? /\b(because|since|therefore|as a result|without|provides?|allows?|enables?|reduces?|believe|view|suggests?|implies|despite)\b/i
       : role==='early constraint' ? /\b(but|yet|however|lack|cost|expensive|challenge|problem|need)\b/i
-      : role==='decision or result' ? /\b(decided|chose|increase|increased|decline|result|led to|refused|turned down)\b/i
+      : role==='decision or result' ? /\b(decided|chose|increase|increased|decline|result|led to|refused|turned down|prefer|choose|chose|avoid)\b/i
       : undefined;
     const sentence = (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
       || choices.find(t=>!claimed.has(t) && t.split(/\s+/).length>=6)
       || choices.find(t=>!claimed.has(t));
     if (!sentence) return 'Q'+(i+1)+' '+role;
     claimed.add(sentence);
-    return 'Q'+(i+1)+' '+role+': '+sentence.split(/\s+/).slice(0,13).join(' ');
+    return 'Q'+(i+1)+' '+label+': '+sentence.split(/\s+/).slice(0,13).join(' ');
   });
-  return {text, focus, reserved, cues:cues.join(' | ')};
+  const pair = level==='B2' ? 6 : level==='C1' ? 4 : 0;
+  const proofZone = pair ? slots[pair-1] : '';
+  const protectedZone = slots[flexibleSlot[level]-1];
+  const bank:string[] = [];
+  if (pair && start<=pair+1 && end>=pair) {
+    const home = Number(proofZone.slice(1))-1;
+    const blocked = Number(protectedZone.slice(1))-1;
+    const zones = sentences.map((_,i)=>i).filter(i=>i!==blocked || i===home)
+      .sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
+    for (const z of zones) {
+      for (const sentence of sentences[z]) {
+        const length = sentence.split(/\s+/).length;
+        if (length<6 || length>24 || (z!==home && claimed.has(sentence))) continue;
+        if (/\b(?:has advantages|benefits are clear|main reasons)\b/i.test(sentence)) continue;
+        if (!bank.includes(sentence)) bank.push(sentence);
+        if (bank.length===6) break;
+      }
+      if (bank.length===6) break;
+    }
+  }
+  return {text, focus, reserved, cues:cues.join(' | '), pair, proofZone, protectedZone, bank};
 }
 
 // Split only after the complete sentence has been written. Preserve intact
