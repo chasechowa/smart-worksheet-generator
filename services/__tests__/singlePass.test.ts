@@ -121,7 +121,16 @@ it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s uses marked text and distinc
   else expect(data.multipleChoice[6].question).toBe('Who hunts?');
   const anchors = calls.filter(p=>p.includes('Multiple choice')).map(p=>p.split('Private anchors: ')[1].split('\n')[0]);
   expect(anchors[0]).toBe(anchors[1]);
+  const slot = {A1:9,A2:7,B1:8,B2:9,C1:8}[level];
+  expect(calls.join(' ')).toContain('Q'+slot+' Choose ONE item. Default: Literal Comprehension');
   expect(calls.join(' ')).toContain(['A1','A2'].includes(level) ? 'same word class' : 'two real senses');
+  const factual = data.multipleChoice[slot-1];
+  factual.type='Literal Comprehension';
+  factual.cognitiveLevel='retrieval';
+  factual.scope='single-paragraph';
+  const checked = validateMC(data,level);
+  expect(checked.fixedData.multipleChoice[slot-1].type).toBe('Literal Comprehension');
+  expect(checked.issues.filter(i=>i.message.includes('Expected exactly') && i.message.includes('Vocabulary in Context'))).toEqual([]);
   expect(calls.filter(p=>p.includes('strongest rival'))).toHaveLength(2);
   if (level === 'B2' || level === 'C1') expect(calls.join(' ')).toContain('Never split decisive evidence');
   expect(calls.join(' ')).toContain(readingDesign[level].option);

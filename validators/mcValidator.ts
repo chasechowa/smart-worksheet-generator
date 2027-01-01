@@ -1,3 +1,4 @@
+import { flexibleSlot } from '../services/readingDesign';
 import { isProse, proseKey, proseProblem } from '../services/proseSummary';
 import type { WorksheetData, ValidationIssue, MCQuestion, MCQuestionType, CognitiveLevel, DistractorPattern, Difficulty } from '../types';
 
@@ -217,10 +218,15 @@ export function getB2SlotNumber(id: unknown): number | null {
  * model's self-report and must not block a worksheet. Align the metadata to the
  * blueprint and surface any real disagreement as a warning.
  */
+export function b2SlotRule(slot:number, type:unknown) {
+  return slot===flexibleSlot.B2 && canonicalMCQuestionType(type)==='Literal Comprehension'
+    ? B2_MC_SLOT_RULES[2] : B2_MC_SLOT_RULES[slot];
+}
+
 function alignB2SkillSlots(questions: MCQuestion[], issues: ValidationIssue[]): MCQuestion[] {
   return questions.map(question => {
     const slot = getB2SlotNumber(question.id);
-    const rule = slot === null ? undefined : B2_MC_SLOT_RULES[slot];
+    const rule = slot === null ? undefined : b2SlotRule(slot, question.type);
     if (!rule) return question;
 
     const type = canonicalMCQuestionType(question.type) ?? question.type;
@@ -621,6 +627,11 @@ export function validateMC(data: WorksheetData, difficulty?: Difficulty, options
   const issues: ValidationIssue[] = [];
   const mc = data.multipleChoice || [];
   const expectedTypeCounts = { ...getExpectedTypeCounts(difficulty) };
+  if (difficulty && mc.some(q=>getB2SlotNumber(q.id)===flexibleSlot[difficulty] &&
+      canonicalMCQuestionType(q.type)==='Literal Comprehension')) {
+    expectedTypeCounts['Vocabulary in Context']--;
+    expectedTypeCounts['Literal Comprehension']++;
+  }
   if (mc.some(isProse) && difficulty && difficulty !== 'B2' && difficulty !== 'A2') {
     expectedTypeCounts[difficulty === 'A1' ? 'Literal Comprehension' : 'Inference']--;
     expectedTypeCounts['Structure / Function / Synthesis']++;

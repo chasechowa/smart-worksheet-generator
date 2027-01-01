@@ -1,4 +1,4 @@
-import { evidenceStem, extractGaps, readingDesign, readingPlan } from './readingDesign';
+import { flexibleSlot, flexiblePrompt, evidenceStem, extractGaps, readingDesign, readingPlan } from './readingDesign';
 import { prepareProse, proseProblem } from './proseSummary';
 import { WorksheetData, Difficulty, AIConfig, AIProvider, ValidationIssue, IssueGroup, RefinementReport, GenerationOptions, MCQuestion, MCQuestionType, SyntaxDeconstructionItem, ExpansionItem, SentenceInsertionQuestion } from "../types";
 import { getActiveConfig } from "./configService";
@@ -12,7 +12,7 @@ import {
   getOptionLengthViolations,
   stripPrefix,
   normalizeAnswerToken,
-  B2_MC_SLOT_RULES,
+  b2SlotRule,
   B2_REASONING_SLOTS,
   B2_Q2_TRIVIA_STEM,
   getB2SlotNumber,
@@ -1198,7 +1198,10 @@ async function generateCompleteSummarySection(
 }
 
 export function buildMCBatchPrompt(article: string, difficulty: Difficulty, start: number, end: number, analysis?: ArticleAnalysisMap | null): string {
-  const fullBlueprint = buildLevelMCBlueprint(difficulty);
+  const fullBlueprint = buildLevelMCBlueprint(difficulty)
+    .replace(/- Q\d+ Vocabulary in Context[^\n]*/, () => flexiblePrompt(difficulty))
+    .replace('Exactly 1 direct retrieval question (Q2)', 'Q2 and the optional Q9 factual alternative may test retrieval')
+    .replace('No direct fact-location questions unless embedded inside a harder evidence pair.', 'For factual Q8 require paraphrase of an explicit condition or contrast.');
   const design = readingDesign[difficulty];
   const plan = readingPlan(article, difficulty, start, end);
   const prose = end === 10 ? `
@@ -1223,9 +1226,9 @@ ${prose}
 For Q1–Q9 only:
 - Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Other batch: ${plan.reserved}. Private anchors: ${plan.cues}
 - Reserve each anchor's idea for its slot. If unsuitable, use an unused fact. Only the linked pair may share a claim. Changing wording, reversing cause and effect or asking why the same fact holds still duplicates it. No stem may supply another key.
-- Vocabulary: ${plan.vocab} Avoid paired evidence and any word that defines another answer.
+- Start with evidence, then write the narrowest accurate answer. If the facts could hold while part of the key is false, remove that part. A hoped-for saving is not a measured saving. In science distinguish observation from mechanism, correlation from cause, and study conditions from general claims.
 - Level example (method only, do not copy): ${design.example}
-- Build choices from a common pool of passage facts. Silently change ONE link per distractor: ${({A1:'swap familiar people, places or objects within one category',A2:'swap who did what, or when two events happened',B1:'attach a real reason to the wrong event or confuse example and result',B2:'use a nearby fact with the wrong implication, cause or scope',C1:'shift the speaker, condition or strength of a qualified claim'})[difficulty]}. Each wrong option should tempt a reader who remembers the topic but confuses one detail. Avoid unrelated topics or absurd choices. Main idea rivals should overemphasize real secondary themes. Avoid invented backstories and giveaway extremes (only, immediately, all).
+- For non-vocabulary items keep the same subject and comparison in all choices. Draw wrong options from nearby facts. Give each a different, identifiable error: ${({A1:'swap familiar people, places or objects within one category',A2:'swap who did what, or when two events happened',B1:'attach a real reason to the wrong event or confuse example and result',B2:'use a nearby fact with the wrong implication, cause or scope',C1:'shift the speaker, condition or strength of a qualified claim'})[difficulty]}. A reader should need the text to reject each rival. Never invent unrelated activities or motives. Main idea rivals should overemphasize real secondary themes. Avoid invented backstories and giveaway extremes (only, immediately, all).
 - ${end <= 5 ? 'For local items prefer the first half. Q1 identifies the topic at beginner level or the central message at higher levels. Q2 should test a meaningful early detail, not the central problem.' : 'Prefer later developments over closing advice. A supporting quote should explain the claim, not repeat it.'}
 - Choose a supported inference suited to the passage. Never invent a limitation, rank alternatives without a comparison or attribute a quotation to the narrator. For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
 Authoritative slot blueprint:
@@ -1611,7 +1614,7 @@ export function getInvalidB2QuestionIds(questions: MCQuestion[]): string[] {
   for (let slot = 1; slot <= 10; slot++) {
     const id = `q${slot}`;
     const question = byId.get(id);
-    const rule = B2_MC_SLOT_RULES[slot];
+    const rule = b2SlotRule(slot, question?.type);
     if (!question) {
       invalid.add(id);
       continue;
@@ -1626,7 +1629,7 @@ export function getInvalidB2QuestionIds(questions: MCQuestion[]): string[] {
       invalid.add(id);
     }
     if (!question.question?.trim() || question.options?.length !== 4 || !/^[A-D]$/.test(question.answer || '') || !question.explanation?.trim()) invalid.add(id);
-    if (slot !== 2 && /^according to\b/i.test(question.question.trim())) invalid.add(id);
+    if (rule.type !== 'Literal Comprehension' && /^according to\b/i.test(question.question.trim())) invalid.add(id);
     if (slot === 2 && B2_Q2_TRIVIA_STEM.test((question.question || '').replace(/\bq\d+\b/gi, ' '))) invalid.add(id);
     if (B2_REASONING_SLOTS.has(slot)) {
       if (!Array.isArray(question.evidence) || question.evidence.length < 2) invalid.add(id);
@@ -1735,10 +1738,15 @@ function getTargetSlotForQuestion(
   existing: MCQuestion,
   questionId: string,
   difficulty: Difficulty,
+  proposedType: unknown = existing.type,
 ): { type: MCQuestionType; level?: NonNullable<MCQuestion['cognitiveLevel']>; scope?: NonNullable<MCQuestion['scope']> } {
+  const choice = canonicalMCQuestionType(proposedType);
+  if (questionId === 'q'+flexibleSlot[difficulty] && (choice==='Literal Comprehension' || choice==='Vocabulary in Context')) {
+    return {type:choice, level:choice==='Literal Comprehension'||difficulty==='A1'||difficulty==='A2'?'retrieval':'inference', scope:'single-paragraph'};
+  }
   if (difficulty === 'B2') {
     const slot = getB2SlotNumber(questionId);
-    const rule = slot === null ? undefined : B2_MC_SLOT_RULES[slot];
+    const rule = slot === null ? undefined : b2SlotRule(slot,existing.type);
     if (rule) return { type: rule.type, level: rule.level, scope: rule.scope };
   }
   return { type: existing.type, level: existing.cognitiveLevel, scope: existing.scope };
@@ -1772,7 +1780,7 @@ Current item: ${JSON.stringify(existing)}
 Existing stems to avoid (do not duplicate their content or wording):
 ${otherStems}
 ${sibling ? `Linked pair context (${sibling.id} must keep working with the new item): ${JSON.stringify({ question: sibling.question, options: sibling.options })}` : ''}
-Include skillTarget. Keep the assigned slot exactly (type, cognitiveLevel, scope). Make the new item more discriminating: keep the same skill, but use fresh evidence and a distractor set that punishes superficial reading.
+Include skillTarget. ${slot===flexibleSlot[difficulty] ? 'Choose either allowed type with its matching cognitiveLevel and single-paragraph scope.' : 'Keep the assigned slot exactly (type, cognitiveLevel, scope).'} Use fresh evidence and a distractor set that punishes superficial reading.
 Return exactly one question with id "${questionId}" in the JSON schema above.`;
 }
 
@@ -1804,7 +1812,7 @@ export function isRegeneratedMCQuestionAcceptable(
   if (!/^[A-D]$/.test(normalizeAnswerToken(candidate.answer))) reasons.push('needs an answer letter A-D');
   if (!candidate.explanation?.trim()) reasons.push('needs an explanation');
 
-  const target = getTargetSlotForQuestion(existing, existing.id, difficulty);
+  const target = getTargetSlotForQuestion(existing, existing.id, difficulty, candidate.type);
   if (
     canonicalMCQuestionType(candidate.type) !== target.type ||
     (target.level !== undefined && canonicalCognitiveLevel(candidate.cognitiveLevel) !== target.level) ||
@@ -1860,7 +1868,7 @@ export function applyRegeneratedMCQuestion(
   if (!existing) throw new Error(`Question ${candidate.id} is not part of this worksheet.`);
 
   if (existing.id === 'q10') return all.map(q => q.id === existing.id ? prepareProse(candidate) : q);
-  const target = getTargetSlotForQuestion(existing, existing.id, difficulty);
+  const target = getTargetSlotForQuestion(existing, existing.id, difficulty, candidate.type);
   const normalized: MCQuestion = {
     ...candidate,
     id: existing.id,

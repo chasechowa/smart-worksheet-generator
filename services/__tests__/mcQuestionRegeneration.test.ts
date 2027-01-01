@@ -56,6 +56,16 @@ describe('buildSingleMCQuestionPrompt', () => {
   });
 });
 
+it('allows B2 Q9 to switch to a factual relationship and back', () => {
+  const questions = makeB2Questions();
+  const factual = {...questions[8],type:'Literal Comprehension' as const,cognitiveLevel:'retrieval' as const,
+    question:'Which condition did the researchers keep constant?'};
+  expect(isRegeneratedMCQuestionAcceptable(factual, questions[8], 'B2', questions)).toEqual([]);
+  const changed = applyRegeneratedMCQuestion(questions, factual, 'B2');
+  expect(changed[8].type).toBe('Literal Comprehension');
+  expect(applyRegeneratedMCQuestion(changed, questions[8], 'B2')[8].type).toBe('Vocabulary in Context');
+});
+
 describe('isRegeneratedMCQuestionAcceptable', () => {
   it('accepts a fresh, blueprint-compliant replacement', () => {
     const questions = makeB2Questions();

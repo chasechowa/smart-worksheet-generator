@@ -13,6 +13,28 @@ export function evidenceStem(level: Difficulty, id: string) {
   return claim ? 'Which quotation from the passage best supports the answer to Question ' + claim + '?' : '';
 }
 
+export const flexibleSlot = { A1:9, A2:7, B1:8, B2:9, C1:8 } as const;
+
+const vocabularyTest = {
+  A1:'a familiar concrete word made clear by an action or picture-like description',
+  A2:'an everyday word whose meaning depends on a nearby event or contrast',
+  B1:'a phrase or secondary sense that needs a contextual clue',
+  B2:'a non-obvious academic or domain-specific sense distinguishable by a precise contextual clue',
+  C1:'a nuanced technical, figurative or disciplinary use whose interpretation depends on the argument',
+};
+
+export function flexiblePrompt(level: Difficulty) {
+  const basic = level==='A1' || level==='A2';
+  return '- Q'+flexibleSlot[level]+' Choose ONE item. Default: Literal Comprehension, cognitiveLevel: retrieval, single-paragraph. '+
+    (basic ? 'Ask for an unused explicit action or detail.' :
+      'Paraphrase an unused explicit relationship, experimental condition, observation or result. Preserve its scope.')+
+    ' Use Vocabulary in Context, cognitiveLevel: '+(basic?'retrieval':'inference')+
+    ' only for '+vocabularyTest[level]+'. '+
+    (basic ? 'Use alternatives of the same word class.' :
+      'Prefer two real senses of one word when useful, never require polysemy. Avoid trivial synonyms.')+
+    ' Substitute each option in context. If two fit (e.g. inviting and appealing for attractive), or no worthwhile target exists, use the factual item. Never omit this slot.';
+}
+
 const targets = {
   A1: ['topic','person','place','action','object','event','description','time','word'],
   A2: ['topic','actor','fact','sequence','cause','result','word','detail','simple implication'],
@@ -59,7 +81,8 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   const claimed = new Set<string>();
   const cues = slots.map((zone,i)=>{
     const role = targets[level][i];
-    if (evidenceStem(level,'q'+(i+1)) || !zone.startsWith('S') || zone.includes('+') || role==='word')
+    if (role==='word') return 'Q'+(i+1)+' unused fact or contextual meaning';
+    if (evidenceStem(level,'q'+(i+1)) || !zone.startsWith('S') || zone.includes('+'))
       return 'Q'+(i+1)+' '+role;
     const choices = sentences[Number(zone.slice(1))-1];
     const signal = role==='local inference' ? /\b(because|since|therefore|as a result|without|believe|view|suggests?|implies|despite)\b/i
@@ -73,10 +96,7 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
     claimed.add(sentence);
     return 'Q'+(i+1)+' '+role+': '+sentence.split(/\s+/).slice(0,13).join(' ');
   });
-  const vocab = level === 'A1' || level === 'A2'
-    ? 'Use a familiar word with a clear context clue. Offer everyday alternatives of the same word class.'
-    : 'Search unused sentences for a word with two real senses. Prefer a common word used unusually over an easy synonym. Include a real but contextually wrong sense and two close grammatical rivals. A nearby clue must rule each rival out.';
-  return {text, focus, reserved, cues:cues.join(' | '), vocab};
+  return {text, focus, reserved, cues:cues.join(' | ')};
 }
 
 // Split only after the complete sentence has been written. Preserve intact
