@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | active | Codex | 22:33 | services, PROJECT_STATUS.md |
-| DEPLOY | active | Codex | 22:33 | main da8bfb59 |
+| LOGIC-PDF | idle | Codex | — | 已上线 |
+| DEPLOY | idle | — | — | main 63be7a51 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,9 +19,9 @@
 
 ## 1. 当前状态
 
-待发布 index-DQv0lVV0.js，摘要选空按内容与间距排序，连续编号恢复段落，B2 证据对移至中后段。
+生产 63be7a51，源码 99e32d6，已推送 main，index-DQv0lVV0.js，摘要选空按内容与间距排序，连续编号恢复段落，B2 证据对移至中后段。
 
-当前生产 `da8bfb59`，源码 `a45bd9d`，JS `index-Bc-D1-sO.js`。A1–C1 标签式摘要抽取、分级示范与段落取材、Q10 三主旨两真实细节一歪曲项，长度仅提示。模型配置未变，正常 Summary + MC 三路并行。以下历史。
+此前生产 `da8bfb59`，源码 `a45bd9d`，JS `index-Bc-D1-sO.js`。A1–C1 标签式摘要抽取、分级示范与段落取材、Q10 三主旨两真实细节一歪曲项，长度仅提示。模型配置未变，正常 Summary + MC 三路并行。以下历史。
 
 生产 `1f3ec82d` / `e7aa363` / `index-DTo8uATC.js`。第二批优先返回 proseSummary，兼容内嵌 Q10。缺失时单独补一次。旧标注不再阻断。以下历史。
 
@@ -282,3 +282,5 @@
 | 2026-12-31 | CF main da8bfb59 | https://comprequiz.chao.asia/ HTTP 200 index-Bc-D1-sO.js |
 | 2026-12-31 | cb776c3 已推送，建立 8c20762 | 摘要与证据题回滚基线 |
 | 2027-01-01 | LOGIC-PDF 选空与证据推断，指定暂存提交 | 299 测试、tsc、build 通过，Colombia 摘要回放通过 |
+| 2027-01-01 | 99e32d6 提交、CF main 63be7a51、push 成功 | 正式域名 Edge 200 新 JS 无控制台错误。未实测 DSF 多卷或重测导出。 |
+| 2027-01-01 | 释放锁，提交同步状态并推送 main | 基线 8c20762 |
