@@ -1,4 +1,4 @@
-import { extractGaps, readingDesign, readingPlan } from './readingDesign';
+import { evidenceStem, extractGaps, readingDesign, readingPlan } from './readingDesign';
 import { prepareProse, proseProblem } from './proseSummary';
 import { WorksheetData, Difficulty, AIConfig, AIProvider, ValidationIssue, IssueGroup, RefinementReport, GenerationOptions, MCQuestion, MCQuestionType, SyntaxDeconstructionItem, ExpansionItem, SentenceInsertionQuestion } from "../types";
 import { getActiveConfig } from "./configService";
@@ -1221,9 +1221,11 @@ Generate ONLY questions q${start} through q${end}. ${end === 10 ? 'Return ONE JS
 ${prose}
 
 For Q1–Q9 only:
-- Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Other batch: ${plan.reserved}. Reserve its facts. If zones overlap or lack evidence use a different sentence and relationship. Vocabulary must use a sentence outside all paired evidence and never define another key.
+- Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Other batch: ${plan.reserved}. Private anchors: ${plan.cues}
+- Reserve each anchor's idea for its slot. If unsuitable, use an unused fact. Only the linked pair may share a claim. Changing wording, reversing cause and effect or asking why the same fact holds still duplicates it. No stem may supply another key.
+- Vocabulary: ${plan.vocab} Avoid paired evidence and any word that defines another answer.
 - Level example (method only, do not copy): ${design.example}
-- Build choices from a common pool of passage facts. Silently change ONE link per distractor: ${({A1:'swap familiar people, places or objects within one category',A2:'swap who did what, or when two events happened',B1:'attach a real reason to the wrong event or confuse example and result',B2:'use a nearby fact with the wrong implication, cause or scope',C1:'shift the speaker, condition or strength of a qualified claim'})[difficulty]}. For vocabulary use competing meanings that fit grammatically. Avoid invented backstories and giveaway extremes (only, immediately, all).
+- Build choices from a common pool of passage facts. Silently change ONE link per distractor: ${({A1:'swap familiar people, places or objects within one category',A2:'swap who did what, or when two events happened',B1:'attach a real reason to the wrong event or confuse example and result',B2:'use a nearby fact with the wrong implication, cause or scope',C1:'shift the speaker, condition or strength of a qualified claim'})[difficulty]}. Each wrong option should tempt a reader who remembers the topic but confuses one detail. Avoid unrelated topics or absurd choices. Main idea rivals should overemphasize real secondary themes. Avoid invented backstories and giveaway extremes (only, immediately, all).
 - ${end <= 5 ? 'For local items prefer the first half. Q1 identifies the topic at beginner level or the central message at higher levels. Q2 should test a meaningful early detail, not the central problem.' : 'Prefer later developments over closing advice. A supporting quote should explain the claim, not repeat it.'}
 - Choose a supported inference suited to the passage. Never invent a limitation, rank alternatives without a comparison or attribute a quotation to the narrator. For harder items preserve the distinction between evidence and conclusion, recognition and use, plans and results. Compare clues across the text when supported.
 Authoritative slot blueprint:
@@ -1234,7 +1236,7 @@ Quality rules:
 - ${difficulty === 'A1' || difficulty === 'A2' ? 'Use concrete alternatives of the same kind. Direct wording is fine.' : 'Use believable partial truths, reversed causes or scope mistakes. Never use absolute or overreaching wording as a giveaway. For inference connect clues without changing what was measured, implying causation or inventing motives. If another motive fits equally well, ask what changed or became possible instead. In the explanation name the clue and logical bridge.'}
 - Vary the position of the correct answer. Four raw options without prefixes, one supported answer letter A-D. For ordinary items aim for ${design.option} words per option, same grammar, clause count and specificity. Move shared context into the stem. Trim a uniquely long key. If only the key adds a reason, hedge or second clause, move it to the stem or match that structure across choices. Vocabulary choices may be shorter; preserve quotations verbatim.
 - Before finalizing, try to defend the strongest rival using the passage. If two choices fit, narrow the stem to the exact ${({A1:'person or action',A2:'event or time',B1:'cause or sequence',B2:'stage, cause or effect',C1:'speaker, condition or scope'})[difficulty]}. Each rival must fail a specific part of the question. State that mismatch in its brief rationale. Keep explanations short. Do not give away another answer in a stem.
-${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Ask which quote supports the previous answer without naming it. First select ONE complete verbatim quote, then derive ONE narrow inference from it. Never join two reasons or findings in the key. Choose three nearby complete clauses about distinct facts. If a passage lacks four, widen the search. Never truncate quotes to equalize length. The key quote must support the entire inference. If another quote supports even part of the key, replace that distractor or narrow the claim. Never split decisive evidence between options. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
+${difficulty === 'B2' || difficulty === 'C1' ? `- Only for paired items add "evidencePairLink": {"claimQuestionId":"${difficulty === 'C1' ? 'q4' : 'q6'}","evidenceQuestionId":"${difficulty === 'C1' ? 'q5' : 'q7'}"}. Use this exact evidence stem: "${evidenceStem(difficulty,difficulty==='B2'?'q7':'q5')}" First select ONE complete verbatim quote, then derive ONE narrow inference from it. Never join two reasons or findings in the key. Choose three nearby complete clauses about distinct facts. If a passage lacks four, widen the search. Never truncate quotes to equalize length. The key quote must support the entire inference. If another quote supports even part of the key, replace that distractor or narrow the claim. Never split decisive evidence between options. Avoid stated advice. Competing verbatim quotes should concern the same topic but establish a different stage, actor or outcome. Alternatives must not also support the claim.
 - Avoid a generic "What is the author's attitude?" stem. Infer stance from wording and contrasts, not a single adjective. Include two brief evidence references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):
@@ -1765,7 +1767,7 @@ export function buildSingleMCQuestionPrompt(
 
   return `${base}
 
-IMPROVEMENT BRIEF — rewrite ONLY ${questionId}; do not repeat the current stem or its options.
+IMPROVEMENT BRIEF — rewrite ONLY ${questionId}; ${evidenceStem(difficulty,questionId) ? 'keep the neutral evidence stem, do not repeat the old quotation set.' : 'do not repeat the current stem or its options.'}
 Current item: ${JSON.stringify(existing)}
 Existing stems to avoid (do not duplicate their content or wording):
 ${otherStems}
@@ -1838,7 +1840,7 @@ export function isRegeneratedMCQuestionAcceptable(
   }
 
   const stem = normalizeStemForComparison(candidate.question);
-  if (stem && stem === normalizeStemForComparison(existing.question)) {
+  if (stem && stem !== normalizeStemForComparison(evidenceStem(difficulty,id)) && stem === normalizeStemForComparison(existing.question)) {
     reasons.push('repeats the current stem');
   }
   if (stem && all.some(other => other.id !== existing.id && normalizeStemForComparison(other.question) === stem)) {
@@ -1909,7 +1911,10 @@ export async function regenerateMCQuestion(
     if (raw) {
       const candidate = questionId === 'q10' ? prepareProse(raw) : { ...raw, id: questionId };
       const reasons = isRegeneratedMCQuestionAcceptable(candidate, existing, difficulty, questions);
-      if (reasons.length === 0) return candidate;
+      if (reasons.length === 0) {
+        const fixed = evidenceStem(difficulty,questionId);
+        return fixed ? {...candidate, question:fixed} : candidate;
+      }
       lastReasons = reasons;
     } else {
       lastReasons = ['no usable question was returned'];
@@ -1980,8 +1985,8 @@ async function generateCompleteMCSection(
       if (id === 'q10' || id === '10' || 'mainIdeas' in Object(row)) {
         const candidate = prepareProse(row);
         if (!proseProblem(candidate)) prose = candidate;
-      } else if (/^q[1-9]$/.test(id) && typeof row.question === 'string' && Array.isArray(row.options)) {
-        multipleChoice.push({...row, id});
+      } else if (/^q[1-9]$/.test(id) && (typeof row.question === 'string' || evidenceStem(difficulty,id)) && Array.isArray(row.options)) {
+        multipleChoice.push({...row, id, question: evidenceStem(difficulty,id) || row.question});
       }
     }
     const separate = part?.proseSummary || part?.q10;

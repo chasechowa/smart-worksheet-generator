@@ -8,6 +8,19 @@ export const readingDesign = {
   C1: { option:'12–17', prose:'19–24', example:'A reviewer praises a finding but questions the sample. Distinguish caution about generalization from rejection of the result. Separate reported voices from the author.' },
 };
 
+export function evidenceStem(level: Difficulty, id: string) {
+  const claim = level === 'B2' && id === 'q7' ? 6 : level === 'C1' && id === 'q5' ? 4 : 0;
+  return claim ? 'Which quotation from the passage best supports the answer to Question ' + claim + '?' : '';
+}
+
+const targets = {
+  A1: ['topic','person','place','action','object','event','description','time','word'],
+  A2: ['topic','actor','fact','sequence','cause','result','word','detail','simple implication'],
+  B1: ['main point','context','process','detail','example','purpose','linked clues','word','function'],
+  B2: ['message','background','early constraint','cross-section link','decision or result','local inference','proof of Q6','author stance','word'],
+  C1: ['thesis','synthesis','tension','local inference','proof of Q4','implication','rhetoric','word','interaction'],
+};
+
 // Both parallel batches derive the same source zones without a planning request.
 export function sourceParts(article: string) {
   let parts = article.trim().split(/\n\s*\n/).filter(Boolean);
@@ -39,7 +52,31 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   if (level === 'C1') slots[4] = slots[3];
   const focus = slots.map((source,i) => `Q${i+1} → ${source}`).slice(start-1, end).join(', ');
   const reserved = slots.map((zone,i)=> i+1 < start || i+1 > end ? 'Q'+(i+1)+' '+zone : '').filter(Boolean).join(', ');
-  return {text, focus, reserved};
+  // Both requests see the same short sentence cues, including the other batch's
+  // reserved material. Use distinct sentences even when zones coincide.
+  const sentences = parts.map(p=>p.replace(/^\d+\s+/,'').split(/(?<=[.!?])\s+/)
+    .filter(t=>t.trim() && !t.endsWith('?')));
+  const claimed = new Set<string>();
+  const cues = slots.map((zone,i)=>{
+    const role = targets[level][i];
+    if (evidenceStem(level,'q'+(i+1)) || !zone.startsWith('S') || zone.includes('+') || role==='word')
+      return 'Q'+(i+1)+' '+role;
+    const choices = sentences[Number(zone.slice(1))-1];
+    const signal = role==='local inference' ? /\b(because|since|therefore|as a result|without|believe|view|suggests?|implies|despite)\b/i
+      : role==='early constraint' ? /\b(but|yet|however|lack|cost|expensive|challenge|problem|need)\b/i
+      : role==='decision or result' ? /\b(decided|chose|increase|increased|decline|result|led to|refused|turned down)\b/i
+      : undefined;
+    const sentence = (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
+      || choices.find(t=>!claimed.has(t) && t.split(/\s+/).length>=6)
+      || choices.find(t=>!claimed.has(t));
+    if (!sentence) return 'Q'+(i+1)+' '+role;
+    claimed.add(sentence);
+    return 'Q'+(i+1)+' '+role+': '+sentence.split(/\s+/).slice(0,13).join(' ');
+  });
+  const vocab = level === 'A1' || level === 'A2'
+    ? 'Use a familiar word with a clear context clue. Offer everyday alternatives of the same word class.'
+    : 'Search unused sentences for a word with two real senses. Prefer a common word used unusually over an easy synonym. Include a real but contextually wrong sense and two close grammatical rivals. A nearby clue must rule each rival out.';
+  return {text, focus, reserved, cues:cues.join(' | '), vocab};
 }
 
 // Split only after the complete sentence has been written. Preserve intact

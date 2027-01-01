@@ -115,6 +115,13 @@ it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s uses marked text and distinc
   if (level==='B2'||level==='C1') expect(calls.join(' ')).toContain('ONE narrow inference');
   expect(summaryPrompt).not.toContain('covering the whole article');
   if (level === 'B2') expect(summaryPrompt).toContain('90–120 words');
+  const evidenceId = level==='C1' ? 5 : level==='B2' ? 7 : 0;
+  if (evidenceId) expect(data.multipleChoice[evidenceId-1].question).toBe(
+    'Which quotation from the passage best supports the answer to Question '+(evidenceId-1)+'?');
+  else expect(data.multipleChoice[6].question).toBe('Who hunts?');
+  const anchors = calls.filter(p=>p.includes('Multiple choice')).map(p=>p.split('Private anchors: ')[1].split('\n')[0]);
+  expect(anchors[0]).toBe(anchors[1]);
+  expect(calls.join(' ')).toContain(['A1','A2'].includes(level) ? 'same word class' : 'two real senses');
   expect(calls.filter(p=>p.includes('strongest rival'))).toHaveLength(2);
   if (level === 'B2' || level === 'C1') expect(calls.join(' ')).toContain('Never split decisive evidence');
   expect(calls.join(' ')).toContain(readingDesign[level].option);

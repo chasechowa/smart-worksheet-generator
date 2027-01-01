@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | 已上线 |
-| DEPLOY | idle | — | — | main 1184e4da |
+| LOGIC-PDF | active | Codex | 22:08 | services, PROJECT_STATUS.md |
+| DEPLOY | active | Codex | 22:08 | main 1184e4da |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,7 +19,9 @@
 
 ## 1. 当前状态
 
-生产 1184e4da，源码 e7a6c2e，基线 82570d8，GitHub 首轮连接超时，交接前核对 origin/main。index-DpwnUR_T.js。新卷摘要 A1/A2 单词、B1–C1 最多两词，过长答案还原后本地重选。忠实原文、适配推断、单一主张证据对。Q10、DSF 不变。
+待发布 index-CpxQPaVR.js，Q1–9 共享取材提示，B2 Q7/C1 Q5 固定中性题干，分级干扰项及词义。Summary、Q10、DSF 不变。
+
+此前生产 1184e4da，源码 e7a6c2e，基线 82570d8，GitHub 首轮连接超时，交接前核对 origin/main。index-DpwnUR_T.js。新卷摘要 A1/A2 单词、B1–C1 最多两词，过长答案还原后本地重选。忠实原文、适配推断、单一主张证据对。Q10、DSF 不变。
 
 此前生产 0a68c751，源码 61f3f6f 已推送，回滚 665f7a7，index-DWBmYaqv.js。A1–C1 核心段落摘要，目标分别 35–50 / 45–65 / 65–90 / 90–120 / 100–135 词，取消强制跨段换空，单选唯一性与证据完整性提示。DSF、Q10、请求数不变。
 
@@ -302,3 +304,5 @@
 | 2027-01-01 | 指定暂存、检查、提交短答案与证据题 | 303 测试、tsc、build、Instagram 摘要回放、Edge HTML 导出及 A4 打印通过，未实测 DSF |
 | 2027-01-01 | e7a6c2e，CF 1184e4da | 正式域名 Edge 复查 200 新 JS 无控制台错误，GitHub 443 重试超时 |
 | 2027-01-01 | 释放锁，提交状态，再次 push main | 本地基线 82570d8 |
+| 2027-01-01 | main 空提交 7ef0645 | Q1–9 独立性优化基线 |
+| 2027-01-01 | 基线 push 443 超时；指定暂存、检查、提交 MCQ | 303 测试、tsc、build、Instagram Edge HTML 导出及 A4 打印通过，未实测 DSF |

@@ -116,7 +116,7 @@ describe('regenerateMCQuestion', () => {
   it('retries until the candidate passes', async () => {
     const questions = makeB2Questions();
     const bad = { ...questions[6], id: 'q7', evidence: ['only one'], question: 'A weak replacement?' };
-    const good = { ...questions[6], id: 'q7', question: 'Which quotation best proves the writer’s claim?' };
+    const good = { ...questions[6], id: 'q7', question: 'Which quotation proves that the project failed?' };
     const calls: string[] = [];
     const fake = async (prompt: string) => {
       calls.push(prompt);
@@ -124,7 +124,7 @@ describe('regenerateMCQuestion', () => {
     };
 
     const result = await regenerateMCQuestion('Article', 'B2', 'q7', questions, undefined, fake);
-    expect(result.question).toBe(good.question);
+    expect(result.question).toBe('Which quotation from the passage best supports the answer to Question 6?');
     expect(calls).toHaveLength(2);
     expect(calls[1]).toContain('RETRY CORRECTION');
   });
