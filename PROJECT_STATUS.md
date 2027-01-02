@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | active | Codex | 16:00 | services validators types.ts TestPreview PROJECT_STATUS.md |
-| DEPLOY | active | Codex | 16:00 | main |
+| LOGIC-PDF | idle | — | — | — |
+| DEPLOY | idle | — | — | — |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,7 +19,9 @@
 
 ## 1. 当前状态
 
-已发布 8419afdb 源码 4680d31 回滚 b2aa7d5 index-Be9AnXdA.js，见 MCQ_RETEST.md。短语边界、证据单变量与 Q10 细节预留，B2 同文 84 → 85.6。
+生产 d8ba44c0 源码 e6c7bfc 已推送，回滚 f982300，index-Co5hSkth.js。写作 A/B 先配原文关系再拆句，2–3 个连接词，关键词带任务。最终 A1–C1 每级一套，续写估评 69.2 → 78.4，关键词 80.4 → 82.4。仍需检查 A2 跨组信息、B1 弱转折和范文长度。
+
+上版 8419afdb 源码 4680d31 回滚 b2aa7d5 index-Be9AnXdA.js，见 MCQ_RETEST.md。短语边界、证据单变量与 Q10 细节预留，B2 同文 84 → 85.6。
 
 5cbf3b5 已推送，待验证：node scripts/worksheet-eval.mjs [--live] [--level=B2] <JSON或TXT路径...>。离线只查历史卷及取材。live 从环境或 .env.local 读 DEEPSEEK_API_KEY，Node 直连 DSF，用站点分段生成和校验，结果在 .worksheet-eval/。重叠仅提示，按 CLASSROOM_REVIEW.md 复核。取材优先实测结果，保留完整推断线索。真实 DSF B2 代码直连四轮 16 套，报告见 DSF_REVIEW.md。上版 363db9e6 源码 e16d009 回滚 c6ee008 index-LoPGOFOd.js。
 
@@ -337,3 +339,4 @@
 | 2027-01-02 | 4680d31 CF 8419afdb 生产 HTTP 200 脚本匹配 | 释放锁，git 状态检查、推送暂未确认，提交状态并重试 |
 | 2027-01-02 | git status / commit / rev-parse f982300 | 写作基线，上轮 push 超时 |
 | 2027-01-02 | 写作指定暂存、检查与提交 | DSF 同文七轮，最终 .worksheet-eval/1798877172624，315 测试、tsc、构建通过 |
+| 2027-01-02 | CF d8ba44c0 首页及脚本 200，git push e6c7bfc 成功 | 释放锁，提交同步状态并推送、核对分支 |
