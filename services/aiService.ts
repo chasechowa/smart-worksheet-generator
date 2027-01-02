@@ -1227,7 +1227,9 @@ For Q1–Q9 only:
 - Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Other batch: ${plan.reserved}. Private anchors: ${plan.cues}
 - One fact per task. Keep other items' answers out of stems AND options. Use a different clue if a suggested anchor is unsuitable. ${plan.pair ? 'Reserve '+plan.proofZone+' for Q'+plan.pair+' and its evidence. Other items must test a different relationship.' : ''}
 - Classroom model (method only, never copy): ${design.example}
-- Retrieval: one clear detail is enough. Inference: clue → what follows → answer. A pupil should need one small step beyond copying. Keep the clue in evidence, the bridge in reasoningSteps or explanation, and only the conclusion in the key. Do not print extra fields. Respect some vs most, plans vs results, correlation vs cause. For a shared conclusion verify EACH example independently.
+- Retrieval: one clear detail is enough. Respect some vs most, plans vs results, correlation vs cause. For a shared conclusion verify EACH example independently.
+${difficulty==='B2'||difficulty==='C1' ? `- For ${plan.pair && start<=plan.pair && end>=plan.pair ? 'Q'+plan.pair : 'one inference'} ask a NEW practical question: who could use the finding, what decision becomes easier, or which prediction fits under the same conditions? Put a brief situation in the stem and give four competing actions or consequences. Reject a key that merely renames the source fact. Example: “The train now runs hourly” → “What could a commuter plan more reliably?” → arrival time, not “trains follow a regular schedule”. Explain the bridge briefly.
+- For a factual alternative use the reserved fact cue over the zone. Prefer a concrete procedure or comparison. Never ask what role something played if the answer just says it played an important role. Do not reuse a fact supplied by an earlier question.` : ''}
 - For ordinary choices use the same topic and grammar. Make at least one rival a close reading error: ${({A1:'wrong actor or object',A2:'wrong event or sequence',B1:'wrong cause or purpose',B2:'right observation applied to the wrong group or stage',C1:'shifted condition, speaker or certainty'})[difficulty]}. Use real secondary themes for main idea rivals. Never use absolute or overreaching wording as a giveaway.
 Authoritative slot blueprint:
 ${requestedBlueprint}
@@ -1237,7 +1239,7 @@ Quality rules:
 - Defend the strongest rival. If also valid, narrow the question. Briefly explain why each wrong answer fails.
 ${plan.pair && start<=plan.pair+1 && end>=plan.pair ? `- Paired items only: "evidencePairLink":{"claimQuestionId":"q${plan.pair}","evidenceQuestionId":"q${plan.pair+1}"}. Stem: "${evidenceStem(difficulty,'q'+(plan.pair+1))}"
 - Choose one intact quotation FIRST. Derive ONE narrow inference without a second benefit. Example: "The museum now admits visitors until eight each evening." → People finishing work at six could visit after work. Do not claim attendance grew. Never split decisive evidence between options. Three related verbatim rivals must not also support the claim. Exclude Q${flexibleSlot[difficulty]}'s target from ALL quotations.
-- Prefer these complete quotes if suitable, otherwise choose intact clauses from the article: ${plan.bank.join(' | ')}` : ''}
+- Start with the first quote below if suitable. Keep the decisive words even in a long sentence. For the other three, select independent facts: omit quotations supporting the same action even indirectly. If the claim is about a barrier, show the cause of the barrier, not a future plan mentioning it. Quotes: ${plan.bank.join(' | ')}` : ''}
 ${difficulty==='B2'||difficulty==='C1' ? `- Avoid a generic "What is the author's attitude?" stem. Use wording or contrast and distinguish the writer from quoted speakers. Give brief references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):

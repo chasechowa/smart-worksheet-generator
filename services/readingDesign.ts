@@ -91,7 +91,12 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
 
     if (evidenceStem(level,'q'+(i+1)) || !zone.startsWith('S') || zone.includes('+'))
       return 'Q'+(i+1)+' '+role;
-    const choices = sentences[Number(zone.slice(1))-1];
+    let choices = sentences[Number(zone.slice(1))-1];
+    if (role==='word' && choices.length<=3 && level==='B2') {
+      const observations = sentences.flatMap((group,z)=>'S'+(z+1)===slots[5]?[]:group)
+        .filter(t=>!claimed.has(t) && /\b(participants|group|experiment|tested|observed)\b/i.test(t));
+      if (observations.length) choices = observations;
+    }
     const label = role==='word' ? 'reserve fact or word' : role;
     const signal = role==='word' ? /\b(survey|study|report|found|observed|recorded|showed|measured)\b/i
       : role==='local inference' ? /\b(because|since|therefore|as a result|without|provides?|allows?|enables?|reduces?|believe|view|suggests?|implies|despite)\b/i
@@ -122,7 +127,7 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
       const ordered = z===home && primaryEvidence ? [primaryEvidence,...sentences[z]] : sentences[z];
       for (const sentence of ordered) {
         const length = sentence.split(/\s+/).length;
-        if (length<6 || length>24 || (z!==home && claimed.has(sentence))) continue;
+        if (sentence!==primaryEvidence && (length<6 || length>24 || (z!==home && claimed.has(sentence)))) continue;
         if (generality.test(sentence)) continue;
         if (!bank.includes(sentence)) bank.push(sentence);
         if (bank.length===6) break;

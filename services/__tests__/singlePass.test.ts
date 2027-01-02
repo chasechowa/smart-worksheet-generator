@@ -15,6 +15,9 @@ it('prioritizes measured findings over general claims for the linked pair', () =
   const plan=readingPlan(parts.join('\n\n'),'B2',6,10);
   expect(plan.bank[0]).toBe(result);
   expect(plan.cues).toContain('Q6 local inference: '+result);
+  const long='Because the records were missing, the bank could not verify the income of the applicants and they could not qualify for a loan or insurance.';
+  parts[4]=long+' A fee was charged for each transfer.';
+  expect(readingPlan(parts.join('\n\n'),'B2',6,10).bank[0]).toBe(long);
 });
 afterEach(() => vi.unstubAllGlobals());
 
