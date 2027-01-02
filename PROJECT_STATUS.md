@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | active | Codex | 15:42 | services, PROJECT_STATUS.md |
-| DEPLOY | active | Codex | 15:42 | main 363db9e6 |
+| LOGIC-PDF | idle | — | — | — |
+| DEPLOY | idle | — | — | — |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -19,9 +19,9 @@
 
 ## 1. 当前状态
 
-待发布 index-Be9AnXdA.js，见 MCQ_RETEST.md。短语边界、证据单变量与 Q10 细节预留，B2 同文 84 → 85.6。
+已发布 8419afdb 源码 4680d31 回滚 b2aa7d5 index-Be9AnXdA.js，见 MCQ_RETEST.md。短语边界、证据单变量与 Q10 细节预留，B2 同文 84 → 85.6。
 
-5cbf3b5 已推送，待验证：node scripts/worksheet-eval.mjs [--live] [--level=B2] <JSON或TXT路径...>。离线只查历史卷及取材。live 从环境或 .env.local 读 DEEPSEEK_API_KEY，Node 直连 DSF，用站点分段生成和校验，结果在 .worksheet-eval/。重叠仅提示，按 CLASSROOM_REVIEW.md 复核。取材优先实测结果，保留完整推断线索。真实 DSF B2 代码直连四轮 16 套，报告见 DSF_REVIEW.md。生产 363db9e6 源码 e16d009 回滚 c6ee008 index-LoPGOFOd.js。
+5cbf3b5 已推送，待验证：node scripts/worksheet-eval.mjs [--live] [--level=B2] <JSON或TXT路径...>。离线只查历史卷及取材。live 从环境或 .env.local 读 DEEPSEEK_API_KEY，Node 直连 DSF，用站点分段生成和校验，结果在 .worksheet-eval/。重叠仅提示，按 CLASSROOM_REVIEW.md 复核。取材优先实测结果，保留完整推断线索。真实 DSF B2 代码直连四轮 16 套，报告见 DSF_REVIEW.md。上版 363db9e6 源码 e16d009 回滚 c6ee008 index-LoPGOFOd.js。
 
 此前生产 7d81189f，源码 0ecdaad 已同步 GitHub main，回滚 258d90b，index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
 
@@ -334,3 +334,4 @@
 | 2027-01-02 | e16d009 CF 363db9e6 HTTP 200 新 JS | push 连接重置，释放锁，提交状态并重试 |
 | 2027-01-02 | 建立 b2aa7d5 | 同文五卷复测前基线 |
 | 2027-01-02 | 指定暂存、检查、提交同文迭代 | 313 测试、tsc、build；三版共15套真实 DSF，未操作浏览器 |
+| 2027-01-02 | 4680d31 CF 8419afdb 生产 HTTP 200 脚本匹配 | 释放锁，git 状态检查、推送暂未确认，提交状态并重试 |
