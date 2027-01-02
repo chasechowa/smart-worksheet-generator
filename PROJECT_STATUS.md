@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | 已上线 |
-| DEPLOY | idle | — | — | main 363db9e6 |
+| LOGIC-PDF | active | Codex | 15:42 | services, PROJECT_STATUS.md |
+| DEPLOY | active | Codex | 15:42 | main 363db9e6 |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+待发布 index-Be9AnXdA.js，见 MCQ_RETEST.md。短语边界、证据单变量与 Q10 细节预留，B2 同文 84 → 85.6。
 
 5cbf3b5 已推送，待验证：node scripts/worksheet-eval.mjs [--live] [--level=B2] <JSON或TXT路径...>。离线只查历史卷及取材。live 从环境或 .env.local 读 DEEPSEEK_API_KEY，Node 直连 DSF，用站点分段生成和校验，结果在 .worksheet-eval/。重叠仅提示，按 CLASSROOM_REVIEW.md 复核。取材优先实测结果，保留完整推断线索。真实 DSF B2 代码直连四轮 16 套，报告见 DSF_REVIEW.md。生产 363db9e6 源码 e16d009 回滚 c6ee008 index-LoPGOFOd.js。
 
@@ -330,3 +332,5 @@
 | 2027-01-02 | 58aede9 已推送，真实 DSF 首轮三套 | 复核推断题与考点泄露 |
 | 2027-01-02 | 迭代推断、长证据和事实题，指定暂存提交 | 306 测试、tsc、build 通过，按用户要求纯代码评估 |
 | 2027-01-02 | e16d009 CF 363db9e6 HTTP 200 新 JS | push 连接重置，释放锁，提交状态并重试 |
+| 2027-01-02 | 建立 b2aa7d5 | 同文五卷复测前基线 |
+| 2027-01-02 | 指定暂存、检查、提交同文迭代 | 313 测试、tsc、build；三版共15套真实 DSF，未操作浏览器 |

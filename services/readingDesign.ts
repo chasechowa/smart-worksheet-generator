@@ -105,7 +105,9 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
       : undefined;
     const result = role==='local inference' && choices.find(t=>!claimed.has(t) &&
       /\b(?:study|researchers|experiments?|survey|participants)\b.*\b(?:found|observed|measured|reported|showed|were more|were less)\b/i.test(t));
-    const sentence = result || (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
+    const comparison = role==='local inference' && choices.find(t=>!claimed.has(t) &&
+      /\b(?:better|worse|faster|slower|more likely|less likely|signal of)\b/i.test(t));
+    const sentence = result || comparison || (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
       || choices.find(t=>!claimed.has(t) && !generality.test(t) && t.split(/\s+/).length>=8)
       || choices.find(t=>!claimed.has(t) && t.split(/\s+/).length>=6)
       || choices.find(t=>!claimed.has(t));
@@ -117,6 +119,15 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   const pair = level==='B2' ? 6 : level==='C1' ? 4 : 0;
   const proofZone = pair ? slots[pair-1] : '';
   const protectedZone = slots[flexibleSlot[level]-1];
+  // Reserve the same two incidental details in both parallel requests.
+  const reserves:string[] = [];
+  for (const z of pool) {
+    if ('S'+z===proofZone || 'S'+z===protectedZone) continue;
+    const detail=sentences[z-1].find(t=>!claimed.has(t) && /\b(?:for example|such as|including|once|in \d{4}|\d+)\b/i.test(t)
+      && t.split(/\s+/).length<=28 && !/\b(?:that isn't|this|they|it|these|their|he|she|there|them|those)\b/i.test(t));
+    if (detail) reserves.push(detail);
+  }
+  const details=reserves.length>2 ? [reserves[0],reserves[reserves.length-1]] : reserves;
   const bank:string[] = [];
   if (pair && start<=pair+1 && end>=pair) {
     const home = Number(proofZone.slice(1))-1;
@@ -128,14 +139,15 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
       for (const sentence of ordered) {
         const length = sentence.split(/\s+/).length;
         if (sentence!==primaryEvidence && (length<6 || length>24 || (z!==home && claimed.has(sentence)))) continue;
-        if (generality.test(sentence)) continue;
+        if (generality.test(sentence) || details.includes(sentence)) continue;
+        if (/^(?:(?:Instead|However|Therefore),? )?(?:they|this|these|it)\b/i.test(sentence) && sentence!==primaryEvidence) continue;
         if (!bank.includes(sentence)) bank.push(sentence);
         if (bank.length===6) break;
       }
       if (bank.length===6) break;
     }
   }
-  return {text, focus, reserved, cues:cues.join(' | '), pair, proofZone, protectedZone, bank};
+  return {text, focus, reserved, cues:cues.join(' | '), pair, proofZone, protectedZone, bank, details};
 }
 
 // Split only after the complete sentence has been written. Preserve intact

@@ -913,6 +913,7 @@ Create:
 2. Silently identify the central relationship. Summarize just the paragraphs needed to explain it, even if adjacent. Choose the best fit: problem → response → effect, finding → mechanism → implication, or claim → support → implication. Omit background, dates, side stories and closing advice unless essential. Report only the author's meaning. Preserve stated uncertainty. Never add your own critique, caveats, missing evidence or causal claims.
 3. One compact paragraph, ${({A1:'35–50 words, short simple sentences about people and actions',A2:'45–65 words, familiar events and a simple reason or result',B1:'65–90 words, link key steps in your own words',B2:'90–120 words, 4–5 sentences linking causes, contrasts and outcomes',C1:'100–135 words, 4–5 sentences synthesizing the argument and its limits'})[difficulty]}, counting answers. Shorter is fine. Merge examples into one general point. Cut any sentence that adds no essential meaning.
 4. Choose five distinct, meaningful targets within that focus. Two may share a sentence. Write complete grammatical prose around exactly five verbatim article expressions in double brackets [[like this]]. Each appears once in the paragraph. ${profile.summary.maxBlankWords === 1 ? 'Mark a single familiar content word per gap.' : 'ONE or TWO content words only: a noun, adjective, verb, noun phrase or verb + object.'} Keep articles, connectors and surrounding grammar visible. Never hide a subject together with its verb. Paraphrase clues so only one answer fits. Check agreement, articles and repeated objects. No separate key.
+Mark one word by default. Two words only for a complete unit. Example: people [[hire]] professional photographers, many travelers [[edit]] their pictures, a high [[purchase cost]]. Keep cause distinct from sequence.
 Return {"title":"...","summary":{"paragraph":"A full paragraph containing five [[marked expressions]]."}}
 `;
 }
@@ -1017,7 +1018,8 @@ export function ensureFiveBlanks(
       if (collides(start, end)) continue;
       const phrase = text.slice(start, end).replace(/\s+/g, ' ').trim();
       const key = phrase.toLocaleLowerCase();
-      if (!key || used.has(key) || (n===2 && clauseLike(key,text.slice(0,start),text.slice(end)))) continue;
+      if (!key || used.has(key) || [...used].some(k=>sameGap(k,key)) ||
+          (n===2 && clauseLike(key,text.slice(0,start),text.slice(end)))) continue;
       const parts = key.split(' ').filter(Boolean);
       if (/[^a-z' -]/.test(key) || SUMMARY_STOPWORDS.has(parts[0]) ||
           SUMMARY_STOPWORDS.has(parts[n-1]) || !source.includes(' '+key+' ')) continue;
@@ -1159,16 +1161,36 @@ export function selectShortGaps(paragraph:string, blanks:string[], article:strin
     if (!/^[a-z]+(?:[-'][a-z]+)*(?: [a-z]+(?:[-'][a-z]+)*)?$/.test(key) ||
         words.length > limit || words.some(w=>SUMMARY_STOPWORDS.has(w)) ||
         !new RegExp('(?<![a-z-])'+key+'(?![a-z-])').test(source) ||
-        kept.some(k=>k.toLowerCase()===key)) return answer;
-    if (words.length === 2 && clauseLike(key,paragraph.slice(0,offset),paragraph.slice(offset+marker.length))) return answer;
+        kept.some(k=>sameGap(k,key))) return answer;
+    if (words.length === 2 && clauseLike(key,paragraph.slice(0,offset),paragraph.slice(offset+marker.length))) {
+      const index = /s$/.test(words[0]) || /^(high|low|large|small|strong|new|long|short)$/.test(words[0]) ? 1 : 0;
+      const pieces=answer.split(/\s+/);
+      const full=paragraph+' '+blanks.join(' ');
+      if (full.match(new RegExp('\\b'+words[index]+'\\b','gi'))?.length!==1) return answer;
+      kept.push(pieces[index]);
+      pieces[index]='[BLANK]';
+      return pieces.join(' ');
+    }
     kept.push(answer);
     return '[BLANK]';
   });
   return ensureFiveBlanks(restored,kept,article,limit);
 }
 
+function sameGap(a:string,b:string) {
+  const singular=(s:string)=>s.toLowerCase().replace(/([a-z]{4,}[^s])s$/, '$1');
+  return singular(a)===singular(b);
+}
+
 function clauseLike(key:string, prefix:string, suffix:string) {
   const [first,last] = key.split(' ');
+  if (/s$/.test(first) && /^(positive|negative|safe|healthy|happy|alive|open|automatically)$/.test(last)) return true;
+  if (/^(indicate|display|show|signal|suggest|cause|avoid|prevent|reduce|include|hire|make|use|provide|create)$/.test(first) &&
+      /(?:ing|al|ive|ous|ful|able|ible|ant|ent|an)$/.test(last) && /^\s+[a-z]/.test(suffix)) return true;
+  if (/^(?:responds|creates|keeps|gives|leaves|uses|works|causes|allows|leads|changes|becomes)$/.test(last) ||
+      (/s$/.test(first) && /^(?:edit|use|need|want|show|make|choose|plan|change|work|depend|prefer|share|help|visit|pay|believe|find|can)$/.test(last)) ||
+      (/^\s+[a-z]/.test(suffix) && /^(?:professional|human|visual|financial|personal|social|traditional|digital|important|high|low|different|natural|possible|powerful)$/.test(last)) ||
+      (/^(?:high|low|large|small|strong|new|long|short)$/.test(first) && /^\s+(?:costs?|fees?|rates?|levels?|prices?|services?|systems?|models?)\b/.test(suffix))) return true;
   return (/s$/.test(first) && /^\s+\w+(?:s|ed)\b/i.test(suffix)) ||
     (/(?:^|[.!?]\s+)$/.test(prefix) && /(?:s|ed)$/.test(last) && !/^\s+(?:is|are|were|was|have|had|can|may|will|\w+ed)\b/i.test(suffix)) ||
     /^(?:brings|makes|leads|means|seems|helps|offers|shows|provides)$/.test(last) ||
@@ -1208,6 +1230,7 @@ export function buildMCBatchPrompt(article: string, difficulty: Difficulty, star
 Prose Summary instructions for q10:
 {"id":"q10","question":"One introductory sentence framing the whole text","mainIdeas":["...","...","..."],"trueMinorDetails":["...","..."],"distortedClaim":"...","explanation":"Briefly distinguish main points from details without letters."}
 Write three different essential ideas that together outline the whole article. Do not give away the answers in the introduction.
+Keep main ideas general. For true details write standalone sentences with explicit subjects, no unresolved pronouns. Use background facts outside Q1–9, never the same example, outcome or statistic as another answer. Candidate facts to paraphrase: ${plan.details.join(' | ') || 'unused background facts'}. Keep hopes separate from results.
 trueMinorDetails: two fully accurate but dispensable examples from different parts, without any invented causes. distortedClaim: alter ONE real relationship subtly, avoiding giveaway absolutes. All six should read like equally polished claims, about ${design.prose} words each. Compress main ideas so they are not consistently longest. No letters or numbering.
 ${({A1:'Use very short familiar sentences about key people and actions.',A2:'Use simple events and outcomes.',B1:'Paraphrase the main stages or reasons.',B2:'Connect causes, developments and implications across sections.',C1:'Preserve qualifications and distinguish the argument from supporting evidence.'})[difficulty]}` : '';
   if (start === 10) return buildSectionPromptHeader(article, difficulty, 'Prose Summary') + prose +
@@ -1224,11 +1247,12 @@ Generate ONLY questions q${start} through q${end}. ${end === 10 ? 'Return ONE JS
 ${prose}
 
 For Q1–Q9 only:
+- Leave these incidents for Q10 alone: ${plan.details.join(' | ') || 'two minor examples'}. Avoid testing a detail already named in any Q10 choice. Compare one variable at a time. Keep every other condition constant.
 - Preferred source zones: ${plan.focus}. S labels are private planning aids, never copy them. Other batch: ${plan.reserved}. Private anchors: ${plan.cues}
 - One fact per task. Keep other items' answers out of stems AND options. Use a different clue if a suggested anchor is unsuitable. ${plan.pair ? 'Reserve '+plan.proofZone+' for Q'+plan.pair+' and its evidence. Other items must test a different relationship.' : ''}
 - Classroom model (method only, never copy): ${design.example}
 - Retrieval: one clear detail is enough. Respect some vs most, plans vs results, correlation vs cause. For a shared conclusion verify EACH example independently.
-${difficulty==='B2'||difficulty==='C1' ? `- For ${plan.pair && start<=plan.pair && end>=plan.pair ? 'Q'+plan.pair : 'one inference'} ask a NEW practical question: who could use the finding, what decision becomes easier, or which prediction fits under the same conditions? Put a brief situation in the stem and give four competing actions or consequences. Reject a key that merely renames the source fact. Example: “The train now runs hourly” → “What could a commuter plan more reliably?” → arrival time, not “trains follow a regular schedule”. Explain the bridge briefly.
+${difficulty==='B2'||difficulty==='C1' ? `- ${plan.bank[0] && /\b(?:better|worse|more likely|less likely|faster|slower)\b/i.test(plan.bank[0]) ? 'Q'+plan.pair+' is a comparison. Ask what pattern researchers expect with other factors held equal. Use four complete statements: observed relationship, reversed direction, no difference, or a different outcome. Never list demographic groups. Compare only the variable in this evidence: '+plan.bank[0] : 'For one inference ask a practical application question. Use four competing actions or consequences. Example: hourly trains allow commuters to plan arrival time.'} Explain the bridge briefly.
 - For a factual alternative use the reserved fact cue over the zone. Prefer a concrete procedure or comparison. Never ask what role something played if the answer just says it played an important role. Do not reuse a fact supplied by an earlier question.` : ''}
 - For ordinary choices use the same topic and grammar. Make at least one rival a close reading error: ${({A1:'wrong actor or object',A2:'wrong event or sequence',B1:'wrong cause or purpose',B2:'right observation applied to the wrong group or stage',C1:'shifted condition, speaker or certainty'})[difficulty]}. Use real secondary themes for main idea rivals. Never use absolute or overreaching wording as a giveaway.
 Authoritative slot blueprint:
@@ -1239,7 +1263,7 @@ Quality rules:
 - Defend the strongest rival. If also valid, narrow the question. Briefly explain why each wrong answer fails.
 ${plan.pair && start<=plan.pair+1 && end>=plan.pair ? `- Paired items only: "evidencePairLink":{"claimQuestionId":"q${plan.pair}","evidenceQuestionId":"q${plan.pair+1}"}. Stem: "${evidenceStem(difficulty,'q'+(plan.pair+1))}"
 - Choose one intact quotation FIRST. Derive ONE narrow inference without a second benefit. Example: "The museum now admits visitors until eight each evening." → People finishing work at six could visit after work. Do not claim attendance grew. Never split decisive evidence between options. Three related verbatim rivals must not also support the claim. Exclude Q${flexibleSlot[difficulty]}'s target from ALL quotations.
-- Start with the first quote below if suitable. Keep the decisive words even in a long sentence. For the other three, select independent facts: omit quotations supporting the same action even indirectly. If the claim is about a barrier, show the cause of the barrier, not a future plan mentioning it. Quotes: ${plan.bank.join(' | ')}` : ''}
+- Choose the quote naming both subject and outcome, even if long. Avoid dangling pronouns. Each rival must lack the decisive link. Test a single conclusion, never ask which group ranks highest. For comparisons put all fixed conditions in the stem, and use directional findings as options. Example: "For listeners of the same age, how did location relate to accuracy?" Options describe trends, never age-location combinations. For applications, match the goal to a directly documented effect. Quotes: ${plan.bank.join(' | ')}` : ''}
 ${difficulty==='B2'||difficulty==='C1' ? `- Avoid a generic "What is the author's attitude?" stem. Use wording or contrast and distinguish the writer from quoted speakers. Give brief references and reasoning steps for inference/synthesis.` : ''}
 
 Output schema (repeat the single-choice object for each requested single-choice id):

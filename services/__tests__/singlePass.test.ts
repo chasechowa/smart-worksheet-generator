@@ -8,6 +8,31 @@ import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
 const article = 'Foxes hunt at night. Birds eat fruit. Trees provide shelter and food.';
+it('preserves the completed paragraph while reducing split phrases',()=>{
+  const blanks=['hire professional','influencers edit','high purchase','indicate threatening','make human'];
+  const paragraph='They [BLANK] photographers. Many [BLANK] photos. A [BLANK] cost. They [BLANK] behavior. We [BLANK] connections.';
+  let i=0;
+  const source=paragraph.replace(/\[BLANK\]/g,()=>blanks[i++]);
+  const result=selectShortGaps(paragraph,blanks,source,2);
+  expect(result.blanks).toEqual(['hire','edit','purchase','indicate','make']);
+  expect(result.paragraph.replace(/\[BLANK\]/g,()=>result.blanks.shift()!)).toBe(source);
+});
+
+it('uses a new concept instead of the plural form of an existing answer',()=>{
+  const source='An interactive experience. More interactive experiences. A dramatic impact. New maps. Better apps. Simple plans.';
+  const result=selectShortGaps('An [BLANK]. More [BLANK]. A dramatic impact. New [BLANK]. Better [BLANK]. Simple [BLANK].',
+    ['interactive experience','interactive experiences','maps','apps','plans'],source,2);
+  expect(result.blanks).toHaveLength(5);
+  expect(result.blanks).not.toContain('interactive experiences');
+});
+
+it.each<Difficulty>(['A1','A2','B1','B2','C1'])('%s reserves the same secondary details across batches',level=>{
+  const body=Array.from({length:8},(_,i)=>'People use pictures to tell a story in city '+i+'. For example, Sam photographed '+(i+2)+' birds by a lake.').join('\n\n');
+  const early=readingPlan(body,level,1,5),late=readingPlan(body,level,6,10);
+  expect(early.details).toEqual(late.details);
+  expect(late.details.length).toBeGreaterThan(0);
+  for(const detail of late.details) expect(late.bank).not.toContain(detail);
+});
 it('prioritizes measured findings over general claims for the linked pair', () => {
   const parts=Array.from({length:6},(_,i)=>'A separate introductory statement with enough words for section '+i+'.');
   const result='A recent study found that pictures improved recall after one hour.';
