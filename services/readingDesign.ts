@@ -84,6 +84,8 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
   const sentences = parts.map(p=>p.replace(/^\d+\s+/,'').split(/(?<=[.!?])\s+/)
     .filter(t=>t.trim() && !t.endsWith('?')));
   const claimed = new Set<string>();
+  let primaryEvidence = '';
+  const generality = /\b(?:has advantages|benefits are clear|main reasons|wide implications|answer lies in)\b/i;
   const cues = slots.map((zone,i)=>{
     const role = targets[level][i];
 
@@ -96,12 +98,16 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
       : role==='early constraint' ? /\b(but|yet|however|lack|cost|expensive|challenge|problem|need)\b/i
       : role==='decision or result' ? /\b(decided|chose|increase|increased|decline|result|led to|refused|turned down|prefer|choose|chose|avoid)\b/i
       : undefined;
-    const sentence = (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
+    const result = role==='local inference' && choices.find(t=>!claimed.has(t) &&
+      /\b(?:study|researchers|experiments?|survey|participants)\b.*\b(?:found|observed|measured|reported|showed|were more|were less)\b/i.test(t));
+    const sentence = result || (signal && choices.find(t=>!claimed.has(t) && signal.test(t)))
+      || choices.find(t=>!claimed.has(t) && !generality.test(t) && t.split(/\s+/).length>=8)
       || choices.find(t=>!claimed.has(t) && t.split(/\s+/).length>=6)
       || choices.find(t=>!claimed.has(t));
     if (!sentence) return 'Q'+(i+1)+' '+role;
     claimed.add(sentence);
-    return 'Q'+(i+1)+' '+label+': '+sentence.split(/\s+/).slice(0,13).join(' ');
+    if (role==='local inference') primaryEvidence=sentence;
+    return 'Q'+(i+1)+' '+label+': '+(role==='local inference' ? sentence : sentence.split(/\s+/).slice(0,13).join(' '));
   });
   const pair = level==='B2' ? 6 : level==='C1' ? 4 : 0;
   const proofZone = pair ? slots[pair-1] : '';
@@ -113,10 +119,11 @@ export function readingPlan(article: string, level: Difficulty, start: number, e
     const zones = sentences.map((_,i)=>i).filter(i=>i!==blocked || i===home)
       .sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
     for (const z of zones) {
-      for (const sentence of sentences[z]) {
+      const ordered = z===home && primaryEvidence ? [primaryEvidence,...sentences[z]] : sentences[z];
+      for (const sentence of ordered) {
         const length = sentence.split(/\s+/).length;
         if (length<6 || length>24 || (z!==home && claimed.has(sentence))) continue;
-        if (/\b(?:has advantages|benefits are clear|main reasons)\b/i.test(sentence)) continue;
+        if (generality.test(sentence)) continue;
         if (!bank.includes(sentence)) bank.push(sentence);
         if (bank.length===6) break;
       }

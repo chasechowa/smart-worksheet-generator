@@ -1,6 +1,6 @@
 # PROJECT STATUS — Smart Worksheet Generator
 
-最后更新：**2027-01-01**
+最后更新：**2027-01-02**
 
 ## 0. 分工锁（每次开工前更新）
 
@@ -9,7 +9,7 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | Codex | — | 已上线 |
+| LOGIC-PDF | active | Codex | 14:52 | scripts, PROJECT_STATUS.md |
 | DEPLOY | idle | — | — | main 7d81189f |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
@@ -18,6 +18,8 @@
 - UI worktree 已创建：`D:/CLAUDEPROJECTS/阅读出题/smart-worksheet-generator-ui`（分支 `ui/overhaul`，依赖已安装，可直接打开）。
 
 ## 1. 当前状态
+
+本地待验证：node scripts/worksheet-eval.mjs [--live] [--level=B2] <JSON或TXT路径...>。离线只查历史卷及取材。live 从环境或 .env.local 读 DEEPSEEK_API_KEY，Node 直连 DSF，用站点分段生成和校验，结果在 .worksheet-eval/。重叠仅提示，按 CLASSROOM_REVIEW.md 复核。取材优先实测结果，保留完整推断线索。尚未上线，待密钥跑真卷。
 
 生产 7d81189f，源码 0ecdaad 已同步 GitHub main，回滚 258d90b，index-N15Vppte.js。课堂 MCQ 分级样例、取材与证据候选，今后用 CLASSROOM_REVIEW.md 复评（Usership 84）。
 
@@ -322,3 +324,5 @@
 | 2027-01-01 | 0ecdaad CF 7d81189f 正式域名 Edge 200 新 JS 无报错 | GitHub 重试超时 |
 | 2027-01-01 | 释放锁，提交状态并重试推送 | 交接检查 origin/main |
 | 2027-01-01 | GitHub 恢复，bfdd031..b8ef0df push 成功 | 核对 main 同步，提交并推送交接记录 |
+| 2027-01-02 | d1369ae 已同步，空提交 c6ee008 | 代码回归工具基线 |
+| 2027-01-02 | 离线三套历史卷、两篇说明文，模拟三路调用，306 测试、tsc、build 通过 | 指定暂存提交工具与选句调整，未真实调用或部署 |

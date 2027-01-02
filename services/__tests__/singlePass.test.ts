@@ -8,6 +8,14 @@ import type { AIConfig, Difficulty } from '../../types';
 
 const config: AIConfig = { provider: 'deepseek', apiKey: 'mock', enabled: true, model: 'deepseek-v4-flash' };
 const article = 'Foxes hunt at night. Birds eat fruit. Trees provide shelter and food.';
+it('prioritizes measured findings over general claims for the linked pair', () => {
+  const parts=Array.from({length:6},(_,i)=>'A separate introductory statement with enough words for section '+i+'.');
+  const result='A recent study found that pictures improved recall after one hour.';
+  parts[4]='This effect has wide implications. Several groups use these materials. '+result;
+  const plan=readingPlan(parts.join('\n\n'),'B2',6,10);
+  expect(plan.bank[0]).toBe(result);
+  expect(plan.cues).toContain('Q6 local inference: '+result);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 function simulate(missingBatch = false, mode = 'inline') {
