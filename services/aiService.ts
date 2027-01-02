@@ -5,7 +5,7 @@ import { getActiveConfig } from "./configService";
 import { getDifficultyProfile } from "./difficultyProfiles";
 import { normalizeInsertionMarkers, normalizeInsertionAnswer, EXPECTED_INSERTION_COUNT } from "../validators/sentenceInsertionValidator";
 import { findInvalidExpansionIds, findExpansionProblems } from "../validators/writingValidator";
-import { getExpansionLevelGuidance } from "../validators/expansionRules";
+import { buildExpansionModelAnswer, getExpansionLevelGuidance } from "../validators/expansionRules";
 import { buildTitlePrompt, deriveArticleTitle, resolveWorksheetTitle } from "./titleService";
 import {
   OPTION_LENGTH_TOLERANCE_WORDS,
@@ -1448,30 +1448,33 @@ Create ONLY these writing parts: ${requested}.
 Do not spend output tokens on unrequested writing parts; return empty arrays/strings for them.
 
 Requested part rules:
-${options.writing_expansion ? `- expansion: EXACTLY 4 items. fact must be ONE simple independent clause from the article (max 18 words at B2) stating a single fact — not a finished sentence. Do NOT pre-combine: no "and/but/so/or/yet/while/because/although/though/unless/so that", and no result, contrast, reason, or condition clause inside fact. Choose exactly 3 connectors that genuinely fit this specific fact and express different logical relations — do not force a connector that cannot be continued naturally. No offered connector may already appear in fact. For EACH connector add a continuations entry: { "connector": "...", "continuation": "the new clause only" }; each continuation must be a natural level-appropriate clause and must not repeat the fact. sampleAnswer = fact + ONE offered connector + its continuation; it must use exactly ONE of the three connectors, and the other two must not appear in it. Also return keys.expansion.` : '- expansion: return [] and keys.expansion: [].'}
-${options.writing_keywords ? '- keywords: EXACTLY 5 core words or short phrases that appear verbatim in the article. keys.keywords must be one complete model paragraph (use the expected length below) that uses ALL five keywords naturally.' : '- keywords: return [] and keys.keywords: "".'}
+${options.writing_expansion ? `- expansion: EXACTLY 4 items. For each item find a meaningful contrast, time, or cause EXPLICIT in the text. Build the whole sentence with this relationship FIRST, then split at its connector. The left side becomes fact (ONE independent clause), the right side becomes the first ending. Next offer another ending with AND adding a specific related detail to that same fact. Choose 2 or 3 connectors for different logical relations. No offered connector may already appear in fact. Every fact must stand alone: no vague references like "this task", "later", "the same".
+- Read each completed sentence silently. Every ending adds a DIFFERENT source detail with a clear subject and finite verb. Preserve tense, scope, attribution and uncertainty. No invented motives, opinions, stereotypes or outside comparisons. 'and' adds evidence; 'but' needs real counterexpectation; 'whereas' compares the same property; Use because or so only if the source explicitly explains WHY. Avoid unless, linking adverbs and fragments. A1 simple concrete facts; A2 familiar paraphrases; B1 connect ideas; B2 compare evidence; C1 preserve qualifications. Prefer simple accurate links at every level.
+- continuations: one entry per connector in order, new clause only without connector. sampleAnswer = fact + ONE offered connector + its continuation. keys.expansion is computed locally.` : '- expansion: return [] and keys.expansion: [].'}
+${options.writing_keywords ? `- Choose a central relationship supported by the text. keywordTask: short student instruction naming that focus and length (${({A1:'2-3 very short sentences',A2:'2-3 simple sentences',B1:'3-5 connected sentences',B2:'one developed paragraph',C1:'two concise paragraphs'})[difficulty]}). Return only the length and a focused question in keywordTask. No meta instructions. Target ${({A1:20,A2:35,B1:55,B2:85,C1:110})[difficulty]} words. Do not repeat the instruction to use all five keywords. C1 separate paragraphs with a blank line. keywords: EXACTLY 5 distinct core words or short phrases verbatim from text, usable together at this level. Mix topic, action, evidence, effect or contrast as appropriate; avoid generic lists or five technical labels. keys.keywords: model paragraph(s) following that instruction and length, using ALL five unchanged, paraphrase surrounding language. Only article facts; no invented judgment or prediction.` : '- keywords: return [] and keys.keywords: "".'}
 ${options.writing_qa ? `- qaChain: EXACTLY 4 open-ended questions at ${profile.writing.qaComplexity} level. keys.qa must contain EXACTLY 4 COMPLETE model answers, in the same order (short answers at the selected level). Never use question IDs such as "q1" as an answer.` : '- qaChain: return [] and keys.qa: [].'}
 ${options.writing_critical ? `- criticalThinking: ONE ${profile.writing.criticalThinkingType} prompt. keys.critical must be a COMPLETE model answer or outline (use the expected length below) that directly addresses the prompt; no placeholders.` : '- criticalThinking: return "" and keys.critical: "".'}
 
 Writing guidance:
 - ${profile.writing.guidance}
-- Expected writing output: ${profile.writing.expectedWritingOutput}
+- Expected writing output for other writing tasks: ${profile.writing.expectedWritingOutput}
 - Level guidance (${difficulty}) — a menu, not a whitelist:
   - ${getExpansionLevelGuidance(difficulty)}
-- Connector grammar: a subordinating conjunction (because/although/so that/unless/provided that) joins clauses inside one sentence; a linking adverb (however/therefore/as a result/in contrast/consequently/by contrast) needs a new sentence or a semicolon.
+- Example source: The new path opened in May. It passes a lake. The old route goes through town. Bad: The new path opened BECAUSE it passes a lake (invented cause). Never repeat a definition or merely swap synonyms. Prefer real time links and matched comparisons. Other good pairs: The road closed [because heavy rain flooded it / and workers repaired it]. The pupils studied at home [when the school closed / and they used online lessons]. Vary the first connector across items. Keep the same event and participants in each pair. ${difficulty === 'A2' ? 'A2: Choose short concrete actions rather than definitions. Prefer WHEN for a real situation and AND for an extra fact. Compare only two subjects doing the same action. Do not mix different studies. Example: Children wear coats [when it is cold / and they put on warm hats].' : ''}${difficulty === 'C1' ? 'C1 override: select four specific examples that illustrate a broader point. Use and to develop a point, whereas for explicit matched contrasts, or when to situate an example in time. No causal links. Keep each fact concise. Example: Visitors can view a digital guide [when they enter the museum / and they can select a language]. Do not combine different locations or unrelated features.' : ''}
 
 JSON schema:
 {
   "writingWorkshop": {
     "expansion": [
-      { "id": "e1", "fact": "VR lets Olympic skiers practise a course repeatedly without the danger of falling.", "conjunctions": ["so that", "although", "unless"], "continuations": [{ "connector": "so that", "continuation": "their performance on the real course becomes smoother" }, { "connector": "although", "continuation": "the training still cannot reproduce real snow" }, { "connector": "unless", "continuation": "they practise the real course before the race" }], "sampleAnswer": "VR lets Olympic skiers practise a course repeatedly without the danger of falling, so that their performance on the real course becomes smoother." }
+      { "id":"e1", "fact":"The new path passes a lake.", "conjunctions":["but","and"], "continuations":[{"connector":"but","continuation":"the old path goes through town"},{"connector":"and","continuation":"it opened in May"}], "sampleAnswer":"The new path passes a lake, but the old path goes through town." }
     ],
+    "keywordTask": "Short focused writing instruction with length",
     "keywords": ["...", "...", "...", "...", "..."],
     "qaChain": ["Question 1?", "Question 2?", "Question 3?", "Question 4?"],
     "criticalThinking": "A critical-thinking prompt that asks the student to evaluate the article."
   },
   "keys": {
-    "expansion": ["...", "...", "...", "..."],
+    "expansion": [],
     "keywords": "Model paragraph using all five keywords.",
     "qa": ["Full model answer to Q1, 2-3 sentences.", "Full model answer to Q2, 2-3 sentences.", "Full model answer to Q3, 2-3 sentences.", "Full model answer to Q4, 2-3 sentences."],
     "critical": "Full model answer to the critical-thinking prompt, 3-5 sentences."
@@ -1582,6 +1585,7 @@ interface InsertionSectionResponse {
 interface WritingSectionResponse {
   writingWorkshop?: {
     expansion?: ExpansionItem[];
+    keywordTask?: string;
     keywords?: string[];
     qaChain?: string[];
     criticalThinking?: string;
@@ -2170,7 +2174,12 @@ export async function generateSectionedWorksheet(
     ? ensureArray(syntaxPart.syntaxDeconstruction, 'syntaxDeconstruction')
     : [];
   const expansion = options.writing_expansion
-    ? ensureArray(writingPart.writingWorkshop?.expansion, 'writingWorkshop.expansion')
+    ? ensureArray(writingPart.writingWorkshop?.expansion, 'writingWorkshop.expansion').map((item: ExpansionItem) => {
+        const first = item.continuations?.[0];
+        if (!first) return item;
+        const sampleAnswer = buildExpansionModelAnswer(item.fact, first.connector, first.continuation);
+        return sampleAnswer ? { ...item, sampleAnswer } : item;
+      })
     : [];
   const keywords = options.writing_keywords
     ? ensureArray(writingPart.writingWorkshop?.keywords, 'writingWorkshop.keywords')
@@ -2210,6 +2219,7 @@ export async function generateSectionedWorksheet(
     syntaxDeconstruction,
     writingWorkshop: {
       expansion,
+      keywordTask: options.writing_keywords ? writingPart.writingWorkshop?.keywordTask : undefined,
       keywords,
       qaChain,
       criticalThinking: options.writing_critical ? (writingPart.writingWorkshop?.criticalThinking || '') : '',
@@ -2225,9 +2235,7 @@ export async function generateSectionedWorksheet(
         return acc;
       }, {}),
       syntaxDeconstruction: syntaxDeconstruction.map((item: any) => item.answer || ''),
-      expansion: Array.isArray(writingPart.keys?.expansion)
-        ? writingPart.keys.expansion
-        : expansion.map((item: any) => item.sampleAnswer || ''),
+      expansion: expansion.map((item, i) => item.sampleAnswer || writingPart.keys?.expansion?.[i] || ''),
       keywords: typeof writingPart.keys?.keywords === 'string' ? writingPart.keys.keywords : '',
       qa: Array.isArray(writingPart.keys?.qa) ? writingPart.keys.qa : [],
       critical: options.writing_critical ? (writingPart.keys?.critical || '') : '',

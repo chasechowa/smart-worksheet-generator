@@ -54,25 +54,7 @@ const INTERACTIVE_SCRIPT = `
   });
 `;
 
-const LINKING_ADVERBS = new Set([
-  'however', 'therefore', 'thus', 'consequently', 'as a result', 'in contrast',
-  'by contrast', 'on the other hand', 'instead', 'moreover', 'furthermore',
-  'nevertheless', 'then',
-]);
-
-/** One model answer per connector: fact + that connector + its continuation. */
-function buildExpansionModelAnswer(fact: string, connector: string, continuation: string): string {
-  const base = String(fact ?? '').trim().replace(/[.\s]+$/, '');
-  const clause = String(continuation ?? '').trim().replace(/^[,;]\s*/, '');
-  const link = String(connector ?? '').trim();
-  if (!base || !clause || !link) return '';
-
-  if (LINKING_ADVERBS.has(link.toLowerCase())) {
-    const capitalized = link.charAt(0).toUpperCase() + link.slice(1);
-    return `${base}. ${capitalized}, ${clause}`;
-  }
-  return `${base}, ${link} ${clause}`;
-}
+import { buildExpansionModelAnswer } from '../validators/expansionRules';
 
 const SECTION_INSTRUCTIONS: Record<string, string> = {
   summary: 'Read the summary and fill in each blank with a word or short phrase from the article. Keep your answers grammatically correct in the sentence.',
@@ -457,7 +439,7 @@ const WorksheetPaper: React.FC<{
               {visibleSections.has('writing_expansion') && (
                 <div>
                   <h3 className="text-sm font-black uppercase mb-2 tracking-wider border-l-4 border-gray-300 pl-2">🌱 A. Sentence Expansion</h3>
-                  <p className="italic text-xs mb-3 text-gray-600">Choose ONE conjunction and continue the fact to make a complex sentence.</p>
+                  <p className="italic text-xs mb-3 text-gray-600">Choose ONE connector. Rewrite the fact and add a new idea from the text to make one sentence.</p>
                   {(data.writingWorkshop.expansion || []).slice(0, 4).map((ex, i) => (
                     <div key={i} className="mb-4 avoid-break">
                       <div className="flex gap-2 items-baseline mb-1 text-[11pt]">
@@ -490,7 +472,11 @@ const WorksheetPaper: React.FC<{
                 <div>
                   <h3 className="text-sm font-black uppercase mb-2 tracking-wider border-l-4 border-gray-300 pl-2">🗝️ B. Keyword Paragraph</h3>
                   <p className="italic text-xs mb-3 text-gray-600">
-                    Using the keywords below, write a short paragraph reflecting the main points of the article. Do not copy sentences directly from the text.
+                    Use all five keywords. Write in your own words. <PrintableField
+                      value={data.writingWorkshop.keywordTask || 'Write a short paragraph about the main points of the text.'}
+                      onChange={e => update('writingWorkshop', { ...data.writingWorkshop, keywordTask: e.target.value })}
+                      viewMode={viewMode}
+                    />
                   </p>
                   
                   {/* Grouped for Print Safety */}

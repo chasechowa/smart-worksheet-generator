@@ -9,8 +9,8 @@
 | 流 | 状态 | 会话 | 开始时间 | 正在改的文件 |
 | --- | --- | --- | --- | --- |
 | UI | idle（生产已上线 `427bad9d`） | UI 对话（`ui/overhaul` 已合并进 `main`） | 2026-11-02T17:05+08:00 | 已释放。light/dark 主题 + 自托管 Tailwind 已合并 `main` 并生产部署；`ui/overhaul` 与 `main` 同点 `41d276f` |
-| LOGIC-PDF | idle | — | — | — |
-| DEPLOY | idle | — | — | — |
+| LOGIC-PDF | active | Codex | 16:00 | services validators types.ts TestPreview PROJECT_STATUS.md |
+| DEPLOY | active | Codex | 16:00 | main |
 
 - 改共享文件（`App.tsx`、`index.html`、`package.json`、文档）前，先把自己的行设为 `active` 并列出文件；完成后改回 `idle`。
 - 对方 `active` 且列出了同一文件时不要动；锁超过 4 小时可接管，但要在日志写明“接管”。
@@ -335,3 +335,5 @@
 | 2027-01-02 | 建立 b2aa7d5 | 同文五卷复测前基线 |
 | 2027-01-02 | 指定暂存、检查、提交同文迭代 | 313 测试、tsc、build；三版共15套真实 DSF，未操作浏览器 |
 | 2027-01-02 | 4680d31 CF 8419afdb 生产 HTTP 200 脚本匹配 | 释放锁，git 状态检查、推送暂未确认，提交状态并重试 |
+| 2027-01-02 | git status / commit / rev-parse f982300 | 写作基线，上轮 push 超时 |
+| 2027-01-02 | 写作指定暂存、检查与提交 | DSF 同文七轮，最终 .worksheet-eval/1798877172624，315 测试、tsc、构建通过 |

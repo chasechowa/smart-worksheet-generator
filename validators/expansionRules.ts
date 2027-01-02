@@ -18,6 +18,26 @@ export interface ExpansionLevelRule {
   syntax: string;
 }
 
+const LINKING_ADVERBS = new Set([
+  'however', 'therefore', 'thus', 'consequently', 'as a result', 'in contrast',
+  'by contrast', 'on the other hand', 'instead', 'moreover', 'furthermore',
+  'nevertheless', 'then', 'also', 'for example', 'after that',
+]);
+
+/** One model answer per connector: fact + that connector + its continuation. */
+export function buildExpansionModelAnswer(fact: string, connector: string, continuation: string): string {
+  const base = String(fact ?? '').trim().replace(/[.\s]+$/, '');
+  const clause = String(continuation ?? '').trim().replace(/^[,;]\s*/, '');
+  const link = String(connector ?? '').trim();
+  if (!base || !clause || !link) return '';
+
+  const end = /[.!?]$/.test(clause) ? clause : clause + '.';
+  const lower = link.toLowerCase();
+  if (LINKING_ADVERBS.has(lower)) return base + '; ' + lower + ', ' + end;
+  const sep = /^(and|but|so|or|yet|whereas|although|even though|while)$/i.test(link) ? ', ' : ' ';
+  return base + sep + link + ' ' + end;
+}
+
 const BASE_FUNCTIONS = ['addition', 'contrast', 'cause', 'result', 'time'];
 
 export const EXPANSION_LEVEL_RULES: Record<Difficulty, ExpansionLevelRule> = {
@@ -30,29 +50,29 @@ export const EXPANSION_LEVEL_RULES: Record<Difficulty, ExpansionLevelRule> = {
     factWords: [6, 16],
     continuationWords: [6, 14],
     functions: BASE_FUNCTIONS,
-    examples: 'and, also, but, because, so, then, when, after that',
+    examples: 'and, but, because, so, when',
     syntax: 'simple or compound sentence; A1-A2 vocabulary',
   },
   B1: {
     factWords: [8, 18],
     continuationWords: [7, 16],
     functions: [...BASE_FUNCTIONS, 'purpose', 'condition', 'example'],
-    examples: 'and, but, because, so, although, if, unless, so that, for example',
+    examples: 'and, but, because, so, although, if, when, so that',
     syntax: 'at most one subordinate clause; B1 vocabulary',
   },
   B2: {
     factWords: [10, 22],
     continuationWords: [8, 18],
     functions: [...BASE_FUNCTIONS, 'purpose', 'condition', 'example', 'concession', 'qualification', 'alternative'],
-    examples: 'whereas, even though, provided that, however, therefore, as a result, in contrast, on the other hand',
+    examples: 'whereas, even though, because, so, so that, although',
     syntax: 'precise B2 vocabulary; fact stays one independent clause',
   },
   C1: {
     factWords: [12, 26],
     continuationWords: [10, 22],
     functions: [...BASE_FUNCTIONS, 'purpose', 'condition', 'example', 'concession', 'qualification', 'alternative', 'extent', 'hypothetical'],
-    examples: 'insofar as, to the extent that, albeit, notwithstanding, even if, thereby, by contrast',
-    syntax: 'abstract or nominalized C1 wording; nuanced stance; one independent clause in fact',
+    examples: 'whereas, although, because, even though, while, insofar as (only for a stated limit)',
+    syntax: 'precise C1 wording; nuanced stance; one independent clause in fact',
   },
 };
 
@@ -105,16 +125,16 @@ export function findExpansionContinuationProblems(item: ExpansionItem): string[]
   const problems: string[] = [];
   const connectors = (item.conjunctions || []).map(normalize).filter(Boolean);
 
-  if (connectors.length !== 3) {
-    problems.push(`needs exactly 3 connectors, got ${connectors.length}`);
+  if (connectors.length < 2 || connectors.length > 3) {
+    problems.push(`needs 2 or 3 connectors, got ${connectors.length}`);
   }
   if (new Set(connectors).size !== connectors.length) {
     problems.push('connectors must be distinct');
   }
 
   const continuations = Array.isArray(item.continuations) ? item.continuations : [];
-  if (continuations.length !== 3) {
-    problems.push(`needs one continuation per connector (3), got ${continuations.length}`);
+  if (continuations.length !== connectors.length) {
+    problems.push(`needs one continuation per connector (${connectors.length}), got ${continuations.length}`);
   }
 
   for (const connector of connectors) {

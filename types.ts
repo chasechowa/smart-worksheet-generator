@@ -271,6 +271,7 @@ export interface WorksheetData {
   syntaxDeconstruction: SyntaxDeconstructionItem[];
   writingWorkshop: {
     expansion: ExpansionItem[];
+    keywordTask?: string;
     keywords: string[];
     qaChain: string[];
     criticalThinking: string;

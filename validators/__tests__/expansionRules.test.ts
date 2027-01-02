@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXPANSION_LEVEL_RULES, findExpansionLevelProblems, findExpansionContinuationProblems } from '../expansionRules';
+import { buildExpansionModelAnswer, EXPANSION_LEVEL_RULES, findExpansionLevelProblems, findExpansionContinuationProblems } from '../expansionRules';
 import { findExpansionProblems } from '../writingValidator';
 import type { ExpansionItem } from '../../types';
 
@@ -26,6 +26,22 @@ describe('level guidance', () => {
     expect(EXPANSION_LEVEL_RULES.A2.functions).toContain('time');
     expect(EXPANSION_LEVEL_RULES.C1.functions).toContain('extent');
     expect(EXPANSION_LEVEL_RULES.C1.examples).toContain('insofar as');
+  });
+
+  it('accepts two complete alternatives and rejects a lone option', () => {
+    const item = makeItem();
+    item.conjunctions.pop();
+    item.continuations?.pop();
+    expect(findExpansionContinuationProblems(item)).toEqual([]);
+    item.conjunctions.pop();
+    item.continuations?.pop();
+    expect(findExpansionContinuationProblems(item).length).toBeGreaterThan(0);
+  });
+
+  it('joins clauses with punctuation appropriate to each link', () => {
+    expect(buildExpansionModelAnswer('We stayed.', 'because', 'it rained')).toBe('We stayed because it rained.');
+    expect(buildExpansionModelAnswer('It rained.', 'so', 'we stayed.')).toBe('It rained, so we stayed.');
+    expect(buildExpansionModelAnswer('It rained.', 'however', 'we left')).toBe('It rained; however, we left.');
   });
 
   it('accepts three connectors and three continuations', () => {
